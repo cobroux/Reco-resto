@@ -24,7 +24,7 @@ class CardEnrichmentPropertiesTest {
             CardEnrichmentProperties properties = context.getBean(CardEnrichmentProperties.class);
             assertThat(properties.budgetSeconds()).isEqualTo(5); // FR-011
             assertThat(properties.maxPageBytes()).isEqualTo(1_048_576); // PO-1
-            assertThat(properties.minImageSizePx()).isEqualTo(100); // PO-3
+            assertThat(properties.minImageSizePx()).isEqualTo(400); // PO-3
             assertThat(properties.maxRedirects()).isEqualTo(5); // PO-7
             assertThat(properties.allowedPorts()).containsExactly(80, 443); // PO-8
             assertThat(properties.userAgent()).isEqualTo("RecoResto/0.1 (proof of concept)"); // PO-6, OQ-2

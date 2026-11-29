@@ -250,6 +250,19 @@ button:disabled {
   }
 }
 
+/* From 768 px the logo sits beside the centred column: it takes no height, so the card gets it. */
+@media (min-width: 768px) {
+  .header {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+  }
+
+  .logo {
+    pointer-events: auto;
+  }
+}
+
 .see-list.desktop {
   display: none;
 }
@@ -265,6 +278,7 @@ button:disabled {
      height left by the rest, and the card's photo shrinks with it. dvh follows the browser bars. */
 .page {
   min-height: 100dvh;
+  position: relative;
 }
 
 .column {

@@ -190,22 +190,12 @@
             }}</span>
           }
         </p>
-        <p class="tile taste">
-          <span class="tile-label">{{ texts.toTaste }}</span>
-          @if (restaurant().dish; as dish) {
+        @if (restaurant().dish; as dish) {
+          <p class="tile taste">
+            <span class="tile-label">{{ texts.toTaste }}</span>
             <span class="dish-name">{{ dish.name }}</span>
-          } @else {
-            <svg
-              data-testid="default-dish"
-              class="default-dish"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="7" />
-              <circle cx="12" cy="12" r="4" />
-            </svg>
-          }
-        </p>
+          </p>
+        }
       </div>
     </div>
   }
