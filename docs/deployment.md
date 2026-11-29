@@ -16,7 +16,7 @@ Images must be built for `linux/arm64` to run on this instance.
 
 ## CD
 
-`.github/workflows/deploy.yml` (push to `main`):
+`.github/workflows/deploy.yml` (manual: "Run workflow"):
 
 1. **build**: builds both images for `linux/arm64` and pushes them to GitHub Container Registry (`ghcr.io/<owner>/reco-resto-<app>:<commit sha>` and `:latest`).
 2. **deploy**: copies `docker-compose.yml` to the instance over SSH, runs `docker compose pull` and `up -d` with the commit-SHA tag, then checks `http://<host>/api/hello`.

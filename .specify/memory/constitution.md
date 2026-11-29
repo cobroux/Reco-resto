@@ -25,7 +25,7 @@ Docs, specs, commits et PR en français ; identifiants et commentaires de code e
 ## Workflow et qualité
 
 - Aucun commit direct sur `main`, aucun force-push.
-- Les agents peuvent commiter, pousser et ouvrir des PR à la demande du mainteneur ; un merge sur `main` (qui déploie) exige son accord explicite.
+- Les agents peuvent commiter, pousser et ouvrir des PR à la demande du mainteneur ; un merge sur `main` exige son accord explicite.
 - Avant une PR : `mvn -f backend test` et `npm --prefix frontend test -- --watch=false` passent.
 
 ## Gouvernance
