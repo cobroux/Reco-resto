@@ -14,7 +14,7 @@
   --map-park: #e0f1df;
   --map-water: #d9e6f8;
   --map-road: #ffffff;
-  --font-sans: 'Outfit', system-ui, sans-serif;
+  --font-sans: 'Outfit Variable', system-ui, sans-serif;
   /* Gingham of the Nappe logo, single source for the logo, the missing-photo visual (D16, swipe card),
      the tablecloth (D20) and the logo of the results screen. Tile size is set by each user with background-size. */
   --nappe-gingham:
@@ -33,6 +33,23 @@ body {
   background: var(--color-page);
   color: var(--color-text);
   font-family: var(--font-sans);
+}
+
+/* Titles and main areas only take the focus by script (focus-title.ts): no ring around them. */
+h1[tabindex='-1'],
+main[tabindex='-1'] {
+  outline: none;
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 input::placeholder {

@@ -1,22 +1,24 @@
 <div class="preview" data-testid="route-preview">
-  @switch (status()) {
-    @case ('loading') {
-      <p class="note" role="status">{{ texts.routeLoading }}</p>
+  <div role="status">
+    @switch (status()) {
+      @case ('loading') {
+        <p class="note">{{ texts.routeLoading }}</p>
+      }
+      @case ('failed') {
+        <p class="note">{{ texts.routeUnavailable }}</p>
+      }
+      @default {
+        <ul class="modes">
+          @for (item of preview().modes; track item.mode) {
+            <li class="mode">
+              <span>{{ texts.travelModes[item.mode] }}</span>
+              <span class="minutes">{{ item.minutes }} min</span>
+            </li>
+          }
+        </ul>
+      }
     }
-    @case ('failed') {
-      <p class="note" role="status">{{ texts.routeUnavailable }}</p>
-    }
-    @default {
-      <ul class="modes">
-        @for (item of preview().modes; track item.mode) {
-          <li class="mode">
-            <span>{{ texts.travelModes[item.mode] }}</span>
-            <span class="minutes">{{ item.minutes }} min</span>
-          </li>
-        }
-      </ul>
-    }
-  }
+  </div>
   <a class="full-route" [href]="mapsUrl()" target="_blank" rel="noopener noreferrer">{{
     texts.fullRoute
   }}</a>

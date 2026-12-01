@@ -21,6 +21,8 @@ describe('HomeComponent', () => {
   const form = () => root.querySelector('form') as HTMLFormElement;
   const alert = () => root.querySelector('[role="alert"]');
   const status = () => root.querySelector('[role="status"]');
+  /** The live region stays in the page; only its text comes and goes (WCAG 4.1.3). */
+  const statusText = () => status()!.textContent!.trim();
 
   async function create(): Promise<void> {
     fixture = TestBed.createComponent(HomeComponent);
@@ -73,6 +75,10 @@ describe('HomeComponent', () => {
       expect(searchSpy).toHaveBeenCalledWith('végétarien à Opéra');
     });
 
+    it('limits the sentence to the 100 characters accepted by the API', () => {
+      expect(input().maxLength).toBe(100);
+    });
+
     it('U7: the field is empty on every opening', async () => {
       expect(input().value).toBe('');
       await type('quelque chose');
@@ -105,7 +111,7 @@ describe('HomeComponent', () => {
       await clickSubmit();
 
       expect(status()?.textContent?.trim()).toBe(HOME_TEXTS.searching);
-      expect(button().disabled).toBe(true);
+      expect(button().getAttribute('aria-disabled')).toBe('true');
 
       await pressEnter();
       expect(searchSpy).toHaveBeenCalledTimes(1);
@@ -119,8 +125,8 @@ describe('HomeComponent', () => {
       searchEnd.complete();
       await fixture.whenStable();
 
-      expect(status()).toBeNull();
-      expect(button().disabled).toBe(false);
+      expect(statusText()).toBe('');
+      expect(button().getAttribute('aria-disabled')).toBeNull();
       expect(input().value).toBe('asiatique');
     });
   });
@@ -159,7 +165,7 @@ describe('HomeComponent', () => {
       expect(navigate).not.toHaveBeenCalled();
       expect(TestBed.inject(SearchResultStore).result()).toBeNull();
       expect(status()?.textContent?.trim()).toBe(HOME_TEXTS.searching);
-      expect(button().disabled).toBe(true);
+      expect(button().getAttribute('aria-disabled')).toBe('true');
     });
 
     it('T5: stays on the home screen and shows an error message when the search fails', async () => {
@@ -171,8 +177,8 @@ describe('HomeComponent', () => {
 
       expect(navigate).not.toHaveBeenCalled();
       expect(alert()?.textContent?.trim()).toBe(HOME_TEXTS.searchError);
-      expect(status()).toBeNull();
-      expect(button().disabled).toBe(false);
+      expect(statusText()).toBe('');
+      expect(button().getAttribute('aria-disabled')).toBeNull();
     });
 
     it('T5: hides the search error message once the user types', async () => {
@@ -225,7 +231,7 @@ describe('HomeComponent', () => {
       expect(searchSpy).not.toHaveBeenCalled();
       expect(input().value).toBe('asiatique');
       expect(alert()).toBeNull();
-      expect(status()).toBeNull();
+      expect(statusText()).toBe('');
     });
 
     it('U3: shows no "Se connecter" button', () => {

@@ -16,7 +16,7 @@
           class="rewind"
           [attr.aria-label]="texts.rewind"
           [title]="texts.rewind"
-          [disabled]="!canRewind()"
+          [attr.aria-disabled]="canRewind() ? null : 'true'"
           (click)="store.rewind()"
         >
           <span aria-hidden="true">&lt;</span>
@@ -47,7 +47,7 @@
       @if (cards().length) {
         <div class="stack">
           <div class="table" data-testid="table" aria-hidden="true"></div>
-          <app-cooking-scene [waiting]="store.pending()" />
+          <app-cooking-scene />
           @for (restaurant of cards(); track restaurant.id) {
             <app-swipe-card
               [restaurant]="restaurant"
@@ -69,7 +69,7 @@
                   class="round"
                   [class.primary]="action.primary"
                   [attr.aria-label]="action.label"
-                  [disabled]="store.pending()"
+                  [attr.aria-disabled]="store.pending() ? 'true' : null"
                   (click)="react(action.kind)"
                 >
                   <span aria-hidden="true">{{ action.symbol }}</span>
@@ -91,5 +91,6 @@
         </div>
       }
     }
+    <p class="visually-hidden" role="status" data-testid="announce">{{ announcement() }}</p>
   </main>
 </div>

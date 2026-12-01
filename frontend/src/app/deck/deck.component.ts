@@ -68,6 +68,14 @@ export class DeckComponent implements OnInit {
   private readonly cardComponent = viewChild(SwipeCardComponent);
   protected readonly position = computed(() => (this.state() ? position(this.state()!) : 0));
   protected readonly size = computed(() => this.state()?.size ?? 0);
+  /** Read out by screen readers: the wait for the next card, then the card shown. */
+  protected readonly announcement = computed(() => {
+    if (this.store.pending()) {
+      return DECK_TEXTS.cooking;
+    }
+    const [card] = this.cards();
+    return card ? `${card.name}, ${DECK_TEXTS.progress(this.position(), this.size())}` : '';
+  });
   protected readonly canRewind = computed(() => {
     const state = this.state();
     return !!state && canRewind(state) && !this.store.pending();

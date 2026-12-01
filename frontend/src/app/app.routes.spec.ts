@@ -25,6 +25,17 @@ describe('routes (D14, plan "Navigation")', () => {
     expect(componentOf('choice/:id')).toBe(ChoiceComponent);
   });
 
+  it('sends an unknown address to the home screen', () => {
+    expect(routes.at(-1)).toEqual({ path: '**', redirectTo: '' });
+  });
+
+  it('gives every screen its own page title (WCAG 2.4.2)', () => {
+    const titles = routes.filter((r) => r.path !== '**').map((r) => r.title);
+
+    expect(titles.every(Boolean)).toBe(true);
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
   it('serves the temporary results and route screens', () => {
     expect(componentOf('results')).toBe(ResultsPlaceholderComponent);
     expect(componentOf('route/:id')).toBe(RoutePlaceholderComponent);

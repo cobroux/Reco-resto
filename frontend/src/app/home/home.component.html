@@ -81,13 +81,16 @@
           </svg>
           <input
             type="text"
+            maxlength="100"
             [placeholder]="texts.placeholder"
             [attr.aria-label]="texts.placeholder"
             [value]="sentence()"
             (input)="onInput($event)"
           />
         </label>
-        <button type="submit" class="submit" [disabled]="searching()">{{ texts.submit }}</button>
+        <button type="submit" class="submit" [attr.aria-disabled]="searching() ? 'true' : null">
+          {{ texts.submit }}
+        </button>
       </form>
       @if (emptyError()) {
         <p class="message message-error" role="alert">{{ texts.emptyError }}</p>
@@ -95,9 +98,11 @@
       @if (searchError()) {
         <p class="message message-error" role="alert">{{ texts.searchError }}</p>
       }
-      @if (searching()) {
-        <p class="message" role="status">{{ texts.searching }}</p>
-      }
+      <div role="status">
+        @if (searching()) {
+          <p class="message">{{ texts.searching }}</p>
+        }
+      </div>
     </div>
   </main>
 </div>

@@ -7,12 +7,18 @@ import { ResultsPlaceholderComponent } from './placeholders/results-placeholder.
 import { RoutePlaceholderComponent } from './placeholders/route-placeholder.component';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
+  { path: '', title: 'Nappe', component: HomeComponent },
   // The deck opens only after a search (spec 003 FR-021).
-  { path: 'deck', component: DeckComponent, canActivate: [searchResultGuard] },
+  {
+    path: 'deck',
+    title: 'Propositions · Nappe',
+    component: DeckComponent,
+    canActivate: [searchResultGuard],
+  },
   // The restaurant chosen with "On y va".
-  { path: 'choice/:id', component: ChoiceComponent },
+  { path: 'choice/:id', title: 'Votre choix · Nappe', component: ChoiceComponent },
   // Temporary screens, replaced by features 005 (results) and 006 (route).
-  { path: 'results', component: ResultsPlaceholderComponent },
-  { path: 'route/:id', component: RoutePlaceholderComponent },
+  { path: 'results', title: 'Vos coups de cœur · Nappe', component: ResultsPlaceholderComponent },
+  { path: 'route/:id', title: 'Itinéraire · Nappe', component: RoutePlaceholderComponent },
+  { path: '**', redirectTo: '' },
 ];

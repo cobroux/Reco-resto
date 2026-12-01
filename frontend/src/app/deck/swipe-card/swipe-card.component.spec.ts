@@ -556,6 +556,16 @@ describe('SwipeCardComponent', () => {
         expect(root.querySelector('img.photo')).not.toBeNull();
       });
 
+      it('keeps the focus on the flip button of the new face and says which face it is (WCAG 2.4.3)', async () => {
+        document.body.appendChild(root);
+        flipButton().focus();
+        await flip();
+
+        expect(document.activeElement).toBe(flipButton());
+        expect(flipButton().getAttribute('aria-pressed')).toBe('true');
+        root.remove();
+      });
+
       it('flips in both directions with a tap on the card', async () => {
         await tap();
         expect(back()).not.toBeNull();

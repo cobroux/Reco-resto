@@ -4,6 +4,8 @@ import {
   DestroyRef,
   ElementRef,
   InjectionToken,
+  Injector,
+  afterNextRender,
   afterRenderEffect,
   computed,
   inject,
@@ -65,6 +67,8 @@ export class SwipeCardComponent {
   readonly left = output<Direction>();
 
   private readonly animationMs = inject(SWIPE_ANIMATION_MS);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private leaveTimer?: ReturnType<typeof setTimeout>;
 
   protected readonly texts = DECK_TEXTS;
@@ -168,8 +172,15 @@ export class SwipeCardComponent {
     if (this.leaving() || this.disabled()) {
       return;
     }
+    // Each face has its own button: give the focus back to the new one.
+    const hadFocus = document.activeElement?.matches('.flip-btn') ?? false;
     this.flipped.update((value) => !value);
     this.previewOpen.set(false);
+    if (hadFocus) {
+      afterNextRender(() => this.host.querySelector<HTMLElement>('.flip-btn')?.focus(), {
+        injector: this.injector,
+      });
+    }
   }
 
   /** Shows the route preview inside the card; it is not a reaction (FR-006). */

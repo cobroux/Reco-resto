@@ -23,7 +23,13 @@
             }
           </p>
         </div>
-        <button type="button" class="flip-btn" [attr.aria-label]="texts.flip" (click)="flip()">
+        <button
+          type="button"
+          class="flip-btn"
+          aria-pressed="true"
+          [attr.aria-label]="texts.flip"
+          (click)="flip()"
+        >
           <span aria-hidden="true">↻</span>
         </button>
       </header>
@@ -152,6 +158,7 @@
       <button
         type="button"
         class="flip-btn on-photo"
+        aria-pressed="false"
         [attr.aria-label]="texts.flip"
         (click)="flip()"
       >
