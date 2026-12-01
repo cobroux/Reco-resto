@@ -268,6 +268,12 @@ describe('HomeComponent', () => {
       expect(phrase()).toBe(HOME_TEXTS.titlePhrases[1]);
     });
 
+    it('stops on the first phrase after one cycle (WCAG 2.2.2)', async () => {
+      await tick(5000 * (HOME_TEXTS.titlePhrases.length + 1));
+
+      expect(phrase()).toBe(HOME_TEXTS.titlePhrases[0]);
+    });
+
     it('goes back to the first phrase after the last one', async () => {
       await tick(5000 * HOME_TEXTS.titlePhrases.length);
       expect(phrase()).toBe(HOME_TEXTS.titlePhrases[0]);

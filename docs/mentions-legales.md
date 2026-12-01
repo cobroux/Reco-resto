@@ -24,7 +24,7 @@ L'application n'utilise ni compte, ni cookie, ni stockage dans le navigateur.
 ## À compléter
 
 - Base légale proposée : intérêt légitime pour la recherche et la sécurité, consentement pour la position.
-- Durée de conservation des journaux : [à décider].
+- Durée de conservation des journaux : 30 jours. Pas encore appliquée : à configurer chez l'hébergeur (la rotation Docker se règle en taille, pas en durée).
 - Transferts hors de l'Union européenne (Google, région d'exécution du modèle) : [à vérifier].
 - Conditions du relais LLM (qui l'exploite, conserve-t-il les phrases ?) : [à vérifier].
 - Droits : accès, rectification, effacement, opposition via l'adresse de contact ; réclamation possible auprès de la CNIL.
