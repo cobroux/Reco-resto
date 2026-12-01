@@ -61,6 +61,7 @@ La session principale fait elle-même les petites tâches. Elle délègue seulem
 | `backend-dev` | code Spring Boot | sonnet / medium |
 | `devops` | Docker, CI/CD, EC2, Caddy, nginx | sonnet / medium |
 | `reviewer` | avant PR : bugs, sécurité, sur-ingénierie | opus / medium |
+| `security` | audit sécurité, routes, RGPD | opus / medium |
 | `qa` | lancer tests et application, vérifier un parcours | haiku / medium |
 
 Jamais d'Opus en effort `high` ou plus.
