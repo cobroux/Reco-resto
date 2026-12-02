@@ -31,7 +31,7 @@ Application web mobile de recommandation de restaurants : recherche en langage n
 - Branches `feat/<slug>`, `fix/<slug>`, `chore/<slug>`. Jamais de commit ni de push direct sur `main`, jamais de force-push.
 - Commits : une ligne Conventional Commits.
 - Les agents peuvent commiter, pousser et ouvrir des PR quand je le demande.
-- **Un merge sur `main` déploie en production** (`.github/workflows/deploy.yml`, voir `docs/deployment.md`) : ne jamais merger sans mon accord explicite.
+- Ne jamais merger sans mon accord explicite. Le déploiement (`.github/workflows/deploy.yml`) est manuel : plus de serveur depuis l'abandon d'AWS (`docs/deployment.md` est à réécrire).
 - Aucun secret dans le dépôt ; tenir `.env.example` à jour.
 
 ## Règles de travail

@@ -1,8 +1,8 @@
 name: Deploy
 
+# Manual only: there is no server since the project left AWS.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: deploy
