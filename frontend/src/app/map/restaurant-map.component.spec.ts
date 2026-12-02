@@ -98,6 +98,8 @@ describe('RestaurantMapComponent', () => {
     expect(mapCalls.maps.length).toBe(1);
     expect(mapCalls.maps[0].options['center']).toEqual([RESTAURANT.longitude, RESTAURANT.latitude]);
     expect(root.querySelector('app-restaurant-map')?.getAttribute('aria-label')).toBe('Carte test');
+    // MapLibre 6 does not find its worker inside a bundle: it is served as an asset (angular.json).
+    expect(mapCalls.workerUrl).toMatch(/\/maplibre\/maplibre-gl-worker\.mjs$/);
     // A region, not an image: the controls inside stay exposed to screen readers.
     expect(root.querySelector('app-restaurant-map')?.getAttribute('role')).toBe('region');
   });

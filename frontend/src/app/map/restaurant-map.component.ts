@@ -12,7 +12,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import type maplibregl from 'maplibre-gl';
+import type * as maplibregl from 'maplibre-gl';
 import { RESULTS_TEXTS } from '../deck/deck.texts';
 import { formatDistance } from '../deck/format/distance';
 import { Position } from '../search/search-result';
@@ -201,7 +201,8 @@ export class RestaurantMapComponent {
   private async start(): Promise<void> {
     let lib: typeof maplibregl;
     try {
-      ({ default: lib } = await import('maplibre-gl'));
+      lib = await import('maplibre-gl');
+      lib.setWorkerUrl(new URL('maplibre/maplibre-gl-worker.mjs', document.baseURI).href);
     } catch {
       this.failed.set(true);
       return;

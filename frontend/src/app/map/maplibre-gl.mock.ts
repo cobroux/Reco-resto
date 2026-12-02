@@ -11,6 +11,7 @@ export const mapCalls = {
   fitBounds: [] as unknown[][],
   easeTo: [] as unknown[][],
   removedMaps: 0,
+  workerUrl: '',
   /** When true, the map never fires 'load' by itself (tiles not loaded yet). */
   holdLoad: false,
   /** When true, creating a map throws (no WebGL). */
@@ -95,11 +96,12 @@ class FakeLngLatBounds {
 
 class FakeNavigationControl {}
 
-const maplibre = {
+export const maplibreMock = {
   Map: FakeMap,
   Marker: FakeMarker,
   LngLatBounds: FakeLngLatBounds,
   NavigationControl: FakeNavigationControl,
+  setWorkerUrl: (url: string) => {
+    mapCalls.workerUrl = url;
+  },
 };
-
-export const maplibreMock = { default: maplibre, ...maplibre };
