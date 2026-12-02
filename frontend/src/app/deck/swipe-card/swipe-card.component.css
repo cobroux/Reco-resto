@@ -304,14 +304,6 @@
   text-overflow: ellipsis;
 }
 
-.default-dish {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: #a24e12;
-  stroke-width: 1.5;
-}
-
 /* Back of the card (spec 004). The content scrolls inside the card (US1 AS4): swiping is off there. */
 .card.flipped {
   cursor: default;

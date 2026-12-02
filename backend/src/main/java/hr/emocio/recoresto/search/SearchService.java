@@ -89,10 +89,12 @@ public class SearchService {
             {"picks":[{"id":"r3","reason":"...","dish":"..."}]}
             - Rank at least 10 candidates (all of them when there are fewer), the best match for the sentence first.
               Only ids given by the tool. Leave out only a candidate that clearly does not match the sentence.
-            - reason: one short French sentence (at most 12 words) saying why this place matches the request,
-              based only on the data given by the tool.
+            - reason: one catchy French hook (at most 12 words) that makes the user want to go, for every pick, even
+              when the sentence says nothing about food. Base it only on the data given by the tool: invent nothing.
             - dish: the name of one dish to try at this place (at most 5 words, in French), typical of its cuisine
-              and matching the request when it names a dish or a food.""";
+              and matching the request when it names a dish or a food.
+            - reason and dish are shown to the user: always write them in French, never in English, even when the
+              sentence says nothing about food.""";
 
     private static final List<Object> TOOLS = List.of(Map.of("type", "function", "function", Map.of(
             "name", TOOL_NAME,

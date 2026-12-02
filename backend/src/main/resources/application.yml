@@ -114,7 +114,7 @@ card-enrichment:
   # PO-1: at most 1 MiB of a page is read; a longer page is cut and parsed.
   max-page-bytes: ${CARD_ENRICHMENT_MAX_PAGE_BYTES:1048576}
   # PO-3, FR-004 step 1: images declared under 100 px wide or high are not candidates.
-  min-image-size-px: ${CARD_ENRICHMENT_MIN_IMAGE_SIZE_PX:100}
+  min-image-size-px: ${CARD_ENRICHMENT_MIN_IMAGE_SIZE_PX:400}
   # PO-7: at most 5 redirects followed.
   max-redirects: ${CARD_ENRICHMENT_MAX_REDIRECTS:5}
   # PO-8: websites and images on ports 80 and 443 only.

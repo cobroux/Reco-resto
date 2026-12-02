@@ -148,6 +148,17 @@ describe('DeckComponent', () => {
       expect(reactions()).toEqual([{ restaurantId: 'stub-01', kind: 'disliked' }]);
     });
 
+    it('puts "On y va" in the middle as the main button and "Miam" on the right', () => {
+      const actions = [...document.querySelectorAll('.actions .action')];
+
+      expect(actions.map((a) => a.querySelector('button')!.getAttribute('aria-label'))).toEqual([
+        DECK_TEXTS.dislike,
+        DECK_TEXTS.pick,
+        DECK_TEXTS.like,
+      ]);
+      expect(actions[1].classList).toContain('main');
+    });
+
     it('likes with "♥" labelled "Miam" (AS2, D4)', async () => {
       expect(button(DECK_TEXTS.like).textContent).toContain('♥');
       await click(button(DECK_TEXTS.like));

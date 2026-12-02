@@ -51,8 +51,8 @@ export class DeckComponent implements OnInit {
   /** Reaction buttons, in screen order (FR-004, D4). */
   protected readonly actions = [
     { kind: 'disliked', label: DECK_TEXTS.dislike, symbol: '✕', primary: false },
-    { kind: 'liked', label: DECK_TEXTS.like, symbol: '♥', primary: true },
-    { kind: 'picked', label: DECK_TEXTS.pick, symbol: '→', primary: false },
+    { kind: 'picked', label: DECK_TEXTS.pick, symbol: '→', primary: true },
+    { kind: 'liked', label: DECK_TEXTS.like, symbol: '♥', primary: false },
   ] as const;
   protected readonly state = this.store.state;
   protected readonly title = computed(() =>

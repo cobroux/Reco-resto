@@ -96,7 +96,6 @@ describe('SwipeCardComponent', () => {
     it('names a dish to taste', () => {
       expect(text()).toContain(DECK_TEXTS.toTaste);
       expect(text()).toContain('Curry vert au tofu');
-      expect(root.querySelector('[data-testid="default-dish"]')).toBeNull();
     });
   });
 
@@ -135,9 +134,9 @@ describe('SwipeCardComponent', () => {
       expect(root.querySelector('[data-testid="address"]')).toBeNull();
     });
 
-    it('shows the default dish visual and no dish name when no dish is known (AS4)', () => {
-      expect(root.querySelector('[data-testid="default-dish"]')).not.toBeNull();
-      expect(root.querySelector('.dish-name')).toBeNull();
+    it('hides the dish tile when no dish is known', () => {
+      expect(root.querySelector('.tile.taste')).toBeNull();
+      expect(text()).not.toContain(DECK_TEXTS.toTaste);
     });
 
     it('hides the price chip when the price level is unknown', () => {
