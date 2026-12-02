@@ -4,17 +4,20 @@ import hr.emocio.recoresto.search.criteria.CriteriaMatcher;
 import hr.emocio.recoresto.search.criteria.SearchCriteria;
 import hr.emocio.recoresto.search.google.GooglePlace;
 import hr.emocio.recoresto.search.google.GooglePlaceTypes;
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /**
  * Keeps only restaurants that can be offered: with an address (a route must be possible), within the radius, and not
- * known to be closed at the targeted moment. A restaurant whose distance is unknown is excluded because the radius
+ * known to be closed at the targeted moment (for now: or opening within the hour). A restaurant whose distance is unknown is excluded because the radius
  * cannot be confirmed. One whose opening hours are unknown is kept (decision of 2026-11-25, a deviation from spec
  * 002 FR-007 to report in the PR: the model often leaves the hours out or gives a single day; confirmed for Google by
  * spec 008 D9 (1)). Spec 008 adds, on the Google place: a restaurant type (D6), a business status that is not closed
@@ -26,6 +29,9 @@ public class RestaurantFilters {
     /** D9 (3): Google business statuses excluded; any other status, or none, is kept. */
     private static final Set<String> EXCLUDED_STATUSES = Set.of("CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY",
             "FUTURE_OPENING");
+
+    /** For a search for now, a restaurant opening within this delay is kept (2026-12-01). */
+    private static final Duration OPENING_SOON = Duration.ofHours(1);
 
     private final CriteriaMatcher matcher;
 
@@ -42,7 +48,8 @@ public class RestaurantFilters {
                 .map(GooglePlace::restaurant)
                 .filter(this::hasAddress)
                 .filter(restaurant -> isWithin(restaurant, radiusMeters))
-                .filter(restaurant -> isOpen(restaurant, moment))
+                .filter(restaurant -> isOpen(restaurant, moment)
+                        || isForNow(criteria) && opensSoon(restaurant, moment))
                 .toList();
     }
 
@@ -66,6 +73,29 @@ public class RestaurantFilters {
         }
         LocalTime time = moment.toLocalTime();
         return periods.stream().anyMatch(period -> contains(period, time));
+    }
+
+    private boolean isForNow(SearchCriteria criteria) {
+        return criteria.moment() == null || criteria.moment().equalsIgnoreCase("now");
+    }
+
+    private boolean opensSoon(Restaurant restaurant, ZonedDateTime moment) {
+        ZonedDateTime limit = moment.plus(OPENING_SOON);
+        // Both dates: the delay may run past midnight.
+        return Stream.of(moment.toLocalDate(), limit.toLocalDate()).distinct()
+                .anyMatch(date -> opensBetween(restaurant.openingHours(), date, moment, limit));
+    }
+
+    private boolean opensBetween(Map<String, List<OpeningPeriod>> hours, LocalDate date, ZonedDateTime from,
+            ZonedDateTime to) {
+        return hours.getOrDefault(date.getDayOfWeek().name(), List.of()).stream().anyMatch(period -> {
+            try {
+                ZonedDateTime opens = date.atTime(LocalTime.parse(period.opens())).atZone(from.getZone());
+                return opens.isAfter(from) && !opens.isAfter(to);
+            } catch (DateTimeParseException | NullPointerException e) {
+                return false;
+            }
+        });
     }
 
     private boolean contains(OpeningPeriod period, LocalTime time) {

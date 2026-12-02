@@ -96,7 +96,7 @@ google-places:
   timeout-seconds: ${GOOGLE_PLACES_TIMEOUT_SECONDS:10}
   # D2: one new attempt after 1 s on a Google server error, 429 or timeout; empty means a single attempt.
   retry-delays-seconds: ${GOOGLE_PLACES_RETRY_DELAYS_SECONDS:1}
-  # D3: at most 20 places per search point (one page of Text Search since the 2026-11-26 experiment), no pagination.
+  # D3: places per page of Text Search; up to 3 pages are asked for (2026-12-01).
   max-results: ${GOOGLE_PLACES_MAX_RESULTS:20}
   # D16: width of the photos fetched by the backend photo endpoint.
   photo-max-width-px: ${GOOGLE_PLACES_PHOTO_MAX_WIDTH_PX:800}

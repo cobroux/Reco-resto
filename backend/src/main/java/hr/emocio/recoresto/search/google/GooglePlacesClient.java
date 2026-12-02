@@ -56,7 +56,7 @@ public class GooglePlacesClient {
             "places.location", "places.shortFormattedAddress", "places.types", "places.primaryType",
             "places.primaryTypeDisplayName", "places.businessStatus", "places.photos", "places.attributions",
             "places.regularOpeningHours", "places.priceLevel", "places.websiteUri", "places.nationalPhoneNumber",
-            "places.servesVegetarianFood", "places.rating", "places.userRatingCount", "places.editorialSummary");
+            "places.servesVegetarianFood", "places.rating", "places.userRatingCount", "places.editorialSummary", "nextPageToken");
 
     private static final String API_KEY_HEADER = "X-Goog-Api-Key";
     private static final String FIELD_MASK_HEADER = "X-Goog-FieldMask";
@@ -118,11 +118,14 @@ public class GooglePlacesClient {
         }
     }
 
+    /** Google gives at most 3 pages (60 places) for one Text Search; each page is a billed request. */
+    private static final int MAX_SEARCH_PAGES = 3;
+
     /**
      * One Text Search (experiment of 2026-11-26, replacing the Nearby Search of D3): the restaurants Google finds for
-     * the text inside the rectangle holding the circle, one page of at most {@code google-places.max-results}, never
-     * the next page (one billed request per search point), restricted to these Google price levels when not empty;
-     * an answer without places is an empty list.
+     * the text inside the rectangle holding the circle, up to {@link #MAX_SEARCH_PAGES} pages of at most
+     * {@code google-places.max-results}, restricted to these Google price levels when not empty; an answer without
+     * places is an empty list. A failed next page keeps the places already received.
      */
     public List<JsonNode> searchText(String query, Position center, double radiusMeters, List<String> priceLevels) {
         String operation = "search";
@@ -130,10 +133,26 @@ public class GooglePlacesClient {
         if (!priceLevels.isEmpty()) {
             textRequest.put("priceLevels", priceLevels);
         }
-        String body = hasFixture() ? readFixture() : call(operation, () -> post("/places:searchText",
-                SEARCH_FIELD_MASK, textRequest));
         List<JsonNode> places = new ArrayList<>();
-        readJson(operation, body).path("places").forEach(places::add);
+        for (int page = 1; page <= MAX_SEARCH_PAGES; page++) {
+            JsonNode answer;
+            try {
+                String body = hasFixture() ? readFixture() : call(operation, () -> post("/places:searchText",
+                        SEARCH_FIELD_MASK, textRequest));
+                answer = readJson(operation, body);
+            } catch (SearchException e) {
+                if (page == 1) {
+                    throw e;
+                }
+                break; // already logged by call or readJson
+            }
+            answer.path("places").forEach(places::add);
+            String nextPage = answer.path("nextPageToken").asString("");
+            if (nextPage.isEmpty() || hasFixture()) {
+                break;
+            }
+            textRequest.put("pageToken", nextPage);
+        }
         if (log.isDebugEnabled()) {
             log.debug("Google Places search answered {} places, {} with photos; fields of the first place: {}",
                     places.size(), places.stream().filter(place -> !place.path("photos").isEmpty()).count(),

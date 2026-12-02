@@ -88,7 +88,7 @@ class RestaurantFiltersTest {
 
         assertThat(applyToRestaurants(List.of(lunch), 2500, SATURDAY_NOON)).hasSize(1);
         assertThat(applyToRestaurants(List.of(lunch), 2500, SATURDAY_NOON.withHour(14))).isEmpty();
-        assertThat(applyToRestaurants(List.of(lunch), 2500, SATURDAY_NOON.withHour(11))).isEmpty();
+        assertThat(applyToRestaurants(List.of(lunch), 2500, SATURDAY_NOON.withHour(10).withMinute(59))).isEmpty();
     }
 
     @Test
@@ -129,6 +129,29 @@ class RestaurantFiltersTest {
 
         assertThat(applyToRestaurants(List.of(lateNight), 2500, SATURDAY_NOON.withHour(23))).hasSize(1);
         assertThat(applyToRestaurants(List.of(lateNight), 2500, SATURDAY_NOON)).isEmpty();
+    }
+
+    @Test
+    void forNowARestaurantOpeningWithinOneHourIsKept() {
+        Restaurant soon = of("soon", "1 rue s", CENTER, 100,
+                Map.of("SATURDAY", List.of(new OpeningPeriod("12:00", "14:00"))));
+        Restaurant afterMidnight = of("late", "1 rue l", CENTER, 100,
+                Map.of("SUNDAY", List.of(new OpeningPeriod("00:00", "02:00"))));
+
+        assertThat(applyToRestaurants(List.of(soon), 2500, SATURDAY_NOON.withHour(11))).hasSize(1);
+        assertThat(applyToRestaurants(List.of(soon), 2500, SATURDAY_NOON.withHour(10).withMinute(59))).isEmpty();
+        assertThat(applyToRestaurants(List.of(afterMidnight), 2500, SATURDAY_NOON.withHour(23).withMinute(30)))
+                .hasSize(1);
+    }
+
+    @Test
+    void forANamedMomentARestaurantMustBeOpenAtThatMoment() {
+        Restaurant soon = of("soon", "1 rue s", CENTER, 100,
+                Map.of("SATURDAY", List.of(new OpeningPeriod("12:00", "14:00"))));
+        SearchCriteria named = new SearchCriteria(null, null, "2026-11-28T11:30", null);
+
+        assertThat(filters.apply(List.of(place(soon, "OPERATIONAL", "restaurant")), named, 2500,
+                SATURDAY_NOON.withHour(11).withMinute(30))).isEmpty();
     }
 
     /** 008 D9 (3): closed and future places are excluded; operational and missing status are kept. */

@@ -33,6 +33,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.slf4j.LoggerFactory;
 import org.springframework.test.web.client.ExpectedCount;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
@@ -63,7 +64,7 @@ class GooglePlacesClientTest {
 
     /**
      * Text Search experiment (2026-11-26): one request per point, the text of the model, only restaurants, the
-     * rectangle holding the search circle (Text Search restricts to a rectangle only), one page of max-results.
+     * rectangle holding the search circle (Text Search restricts to a rectangle only), pages of max-results.
      */
     @Test
     void searchTextSendsTheBuiltRequestWithTheKeyInAHeaderOnly() {
@@ -91,10 +92,36 @@ class GooglePlacesClientTest {
                 .andRespond(withSuccess("{\"places\":[{\"id\":\"a\"},{\"id\":\"b\"}],\"nextPageToken\":\"t\"}",
                         MediaType.APPLICATION_JSON));
 
+        server.expect(requestTo(SEARCH))
+                .andExpect(jsonPath("$.pageToken").value("t"))
+                .andExpect(jsonPath("$.textQuery").value("frites"))
+                .andRespond(withSuccess("{\"places\":[{\"id\":\"c\"}]}", MediaType.APPLICATION_JSON));
+
         List<JsonNode> places = client.searchText("frites", OPERA, 2500, List.of());
 
-        assertThat(places).extracting(place -> place.path("id").asString()).containsExactly("a", "b");
-        server.verify(); // one request only: the next page is never asked for
+        assertThat(places).extracting(place -> place.path("id").asString()).containsExactly("a", "b", "c");
+        server.verify();
+    }
+
+    @Test
+    void atMostThreePagesAreAskedFor() {
+        GooglePlacesClient client = client(null);
+        server.expect(ExpectedCount.times(3), requestTo(SEARCH)).andRespond(withSuccess(
+                "{\"places\":[{\"id\":\"a\"}],\"nextPageToken\":\"t\"}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.searchText("restaurant", OPERA, 2500, List.of())).hasSize(3);
+        server.verify();
+    }
+
+    @Test
+    void aFailedNextPageKeepsThePagesAlreadyReceived() {
+        GooglePlacesClient client = client(null);
+        server.expect(requestTo(SEARCH)).andRespond(withSuccess(
+                "{\"places\":[{\"id\":\"a\"}],\"nextPageToken\":\"t\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(SEARCH)).andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertThat(client.searchText("restaurant", OPERA, 2500, List.of())).hasSize(1);
+        server.verify();
     }
 
     @Test
@@ -116,7 +143,7 @@ class GooglePlacesClientTest {
                 + "places.shortFormattedAddress,places.types,places.primaryType,places.primaryTypeDisplayName,"
                 + "places.businessStatus,places.photos,places.attributions,places.regularOpeningHours,"
                 + "places.priceLevel,places.websiteUri,places.nationalPhoneNumber,places.servesVegetarianFood,"
-                + "places.rating,places.userRatingCount,places.editorialSummary");
+                + "places.rating,places.userRatingCount,places.editorialSummary,nextPageToken");
     }
 
     /** T38: Google found no place. */

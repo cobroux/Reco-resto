@@ -22,6 +22,7 @@ import java.time.Clock;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -87,7 +88,7 @@ public class SearchService {
             no price, larger radius).
             Step 3. Answer with one JSON object only, no other text:
             {"picks":[{"id":"r3","reason":"...","dish":"..."}]}
-            - Rank at least 10 candidates (all of them when there are fewer), the best match for the sentence first.
+            - Rank at least %d candidates (all of them when there are fewer), the best match for the sentence first.
               Only ids given by the tool. Leave out only a candidate that clearly does not match the sentence.
             - reason: one catchy French hook (at most 12 words) that makes the user want to go, for every pick, even
               when the sentence says nothing about food. Base it only on the data given by the tool: invent nothing.
@@ -216,7 +217,8 @@ public class SearchService {
     }
 
     private String systemPrompt() {
-        return SYSTEM_PROMPT.formatted(ZonedDateTime.now(clock.withZone(MomentResolver.ZONE)).format(NOW_FORMAT));
+        return SYSTEM_PROMPT.formatted(ZonedDateTime.now(clock.withZone(MomentResolver.ZONE)).format(NOW_FORMAT),
+                properties.deckSize());
     }
 
     /** Runs the tool with checked arguments: anything invalid is dropped or clamped, never sent as is. */
@@ -274,7 +276,9 @@ public class SearchService {
                 }
             });
         }
-        List<Restaurant> kept = filters.apply(List.copyOf(places.values()), criteria, radius, moment);
+        // Nearest first: Google orders by relevance, and the deck and the model see only the first candidates.
+        List<Restaurant> kept = filters.apply(List.copyOf(places.values()), criteria, radius, moment).stream()
+                .sorted(Comparator.comparing(Restaurant::distanceMeters)).toList();
         DeckSelector.Selection selection = deckSelector.select(List.of(kept),
                 Math.max(limits.maxCandidates(), properties.deckSize()));
         log.info("Agent tool: query of {} chars, prices {}, {} diets, radius {} m, moment {} -> Google {}, kept {}, "
@@ -311,7 +315,7 @@ public class SearchService {
         log.debug("Agent final answer: {}", content);
         JsonNode answer = JsonAnswers.firstObject(mapper, content).orElse(null);
         if (answer == null || !answer.path("picks").isArray()) {
-            log.warn("Agent final answer unreadable: backend order used");
+            log.warn("Agent final answer unreadable ({} characters): backend order used", content.length());
             return List.of();
         }
         Set<Integer> seen = new LinkedHashSet<>();
