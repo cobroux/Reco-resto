@@ -2,11 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { focusTitle } from '../focus-title';
 import { DECK_TEXTS, RESULTS_TEXTS } from '../deck/deck.texts';
 import { ReactionKind } from '../deck/deck.types';
 import { RestaurantDetailComponent } from '../restaurant/restaurant-detail/restaurant-detail.component';
@@ -42,6 +46,8 @@ interface ResultItem extends RestaurantView {
 export class ResultsPlaceholderComponent {
   private readonly session = inject(SessionReactionsService);
   private readonly searchResult = inject(SearchResultStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
 
   protected readonly texts = DECK_TEXTS;
   protected readonly results = RESULTS_TEXTS;
@@ -74,9 +80,13 @@ export class ResultsPlaceholderComponent {
   protected readonly others = computed(() =>
     this.items().filter((item) => item.kind === 'liked' && item !== this.top()),
   );
-  protected readonly nopes = computed(() => this.items().filter((item) => item.kind === 'disliked'));
+  protected readonly nopes = computed(() =>
+    this.items().filter((item) => item.kind === 'disliked'),
+  );
   /** Device position of the search, shown on the map of the top card. */
-  protected readonly userPosition = computed(() => this.searchResult.result()?.userPosition ?? null);
+  protected readonly userPosition = computed(
+    () => this.searchResult.result()?.userPosition ?? null,
+  );
   protected readonly nopeOpen = computed(() => this.nopeToggled() ?? this.top() === null);
 
   protected readonly title = computed(() => {
@@ -109,18 +119,24 @@ export class ResultsPlaceholderComponent {
     this.nopeToggled.set(!this.nopeOpen());
   }
 
+  /** The pressed button moves or disappears: the title, which has just changed, takes the focus. */
+  private react(id: string, kind: ReactionKind): void {
+    this.session.setReaction(id, kind);
+    afterNextRender(() => focusTitle(this.host), { injector: this.injector });
+  }
+
   protected pick(id: string): void {
-    this.session.setReaction(id, 'picked');
+    this.react(id, 'picked');
     this.burstOn.set(true);
     clearTimeout(this.burstTimer);
     this.burstTimer = setTimeout(() => this.burstOn.set(false), BURST_MS);
   }
 
   protected like(id: string): void {
-    this.session.setReaction(id, 'liked');
+    this.react(id, 'liked');
   }
 
   protected dislike(id: string): void {
-    this.session.setReaction(id, 'disliked');
+    this.react(id, 'disliked');
   }
 }

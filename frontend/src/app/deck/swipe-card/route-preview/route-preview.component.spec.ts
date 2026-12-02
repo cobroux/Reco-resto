@@ -70,8 +70,12 @@ describe('RoutePreviewComponent (spec 004, US2)', () => {
     await create(pending);
     expect(root.textContent).toContain(DECK_TEXTS.routeLoading);
 
+    const region = root.querySelector('[role="status"]');
+
     pending.next({ modes: [{ mode: 'walk', minutes: 5 }] });
     await fixture.whenStable();
+    // Same live region, so the result is read out (WCAG 4.1.3).
+    expect(region?.querySelectorAll('.mode')).toHaveLength(1);
     expect(root.textContent).not.toContain(DECK_TEXTS.routeLoading);
     expect(lines()).toHaveLength(1);
   });

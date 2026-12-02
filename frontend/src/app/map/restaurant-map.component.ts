@@ -113,7 +113,7 @@ const toLngLat = (position: Position): [number, number] => [position.longitude, 
   `,
   styleUrl: './restaurant-map.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: 'img', '[attr.aria-label]': 'label()' },
+  host: { role: 'region', '[attr.aria-label]': 'label()' },
 })
 export class RestaurantMapComponent {
   readonly restaurant = input.required<Position>();
@@ -322,7 +322,9 @@ export class RestaurantMapComponent {
     const container = this.mapContainer.nativeElement;
     const map = container.getBoundingClientRect();
     const marker = this.restaurantElement?.getBoundingClientRect();
-    const label = this.restaurantElement?.querySelector('.restaurant-name')?.getBoundingClientRect();
+    const label = this.restaurantElement
+      ?.querySelector('.restaurant-name')
+      ?.getBoundingClientRect();
     const controls = container.querySelector('.maplibregl-ctrl-top-right')?.getBoundingClientRect();
     return {
       width: map.width,

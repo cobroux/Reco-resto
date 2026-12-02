@@ -37,14 +37,17 @@ export class HomeComponent {
   protected readonly searchError = signal(false);
 
   private readonly phraseIndex = signal(0);
-  /** Phrase shown after "Où manger," ; changes every {@link TITLE_ROTATION_MS}. */
+  /** Phrase shown after "Où manger," ; changes every {@link TITLE_ROTATION_MS}, for one cycle. */
   protected readonly currentPhrase = computed(() => this.texts.titlePhrases[this.phraseIndex()]);
 
   constructor() {
-    const timer = setInterval(
-      () => this.phraseIndex.update((index) => (index + 1) % this.texts.titlePhrases.length),
-      TITLE_ROTATION_MS,
-    );
+    // One cycle, then it rests on the first phrase: nothing keeps changing on screen (WCAG 2.2.2).
+    const timer = setInterval(() => {
+      this.phraseIndex.update((index) => (index + 1) % this.texts.titlePhrases.length);
+      if (this.phraseIndex() === 0) {
+        clearInterval(timer);
+      }
+    }, TITLE_ROTATION_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 

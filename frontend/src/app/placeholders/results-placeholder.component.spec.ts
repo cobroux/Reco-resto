@@ -42,6 +42,15 @@ describe('ResultsPlaceholderComponent (results screen, mockup "Web 2c · Résult
 
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([]), provideNoWalkingRoute()] }));
 
+  it('moves the focus to the title after a choice, whose button disappears (WCAG 2.4.3)', async () => {
+    await open([[first.id, 'liked']]);
+    document.body.appendChild(root);
+    await click(q('[data-testid="go-top"]'));
+
+    expect(document.activeElement).toBe(q('h1'));
+    root.remove();
+  });
+
   describe('header', () => {
     beforeEach(() => open([[first.id, 'liked']]));
 

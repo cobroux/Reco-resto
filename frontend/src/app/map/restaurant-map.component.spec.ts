@@ -98,6 +98,8 @@ describe('RestaurantMapComponent', () => {
     expect(mapCalls.maps.length).toBe(1);
     expect(mapCalls.maps[0].options['center']).toEqual([RESTAURANT.longitude, RESTAURANT.latitude]);
     expect(root.querySelector('app-restaurant-map')?.getAttribute('aria-label')).toBe('Carte test');
+    // A region, not an image: the controls inside stay exposed to screen readers.
+    expect(root.querySelector('app-restaurant-map')?.getAttribute('role')).toBe('region');
   });
 
   it('shows the restaurant with its name and the user, and draws the line between them', async () => {

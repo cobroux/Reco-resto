@@ -82,7 +82,7 @@ a:active {
   align-items: center;
   justify-content: center;
   box-shadow: 0 14px 32px rgba(91, 75, 196, 0.35);
-  animation: beat 1.6s ease-in-out infinite;
+  animation: beat 1.6s ease-in-out 3; /* under 5 s (WCAG 2.2.2) */
 }
 
 h1 {

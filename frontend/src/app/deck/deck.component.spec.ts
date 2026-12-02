@@ -122,8 +122,23 @@ describe('DeckComponent', () => {
       expect(scene?.textContent?.trim()).toBe('En cuisine…');
       expect(scene?.querySelector('.pan')).not.toBeNull();
       expect(scene?.querySelector('.crepe')).not.toBeNull();
-      expect(scene?.getAttribute('role')).toBe('status');
       expect(scene?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('announces the card, then the wait, in one permanent live region (WCAG 4.1.3)', async () => {
+      await create();
+      const live = () => root.querySelector('[data-testid="announce"]');
+      const region = live();
+
+      expect(region?.getAttribute('role')).toBe('status');
+      expect(region?.textContent?.trim()).toBe(`${STUB_RESTAURANTS[0].name}, 1 sur 15`);
+
+      vi.spyOn(refinement, 'refine').mockReturnValue(new Subject<readonly Restaurant[]>());
+      await click(button(DECK_TEXTS.like));
+      expect(live()).toBe(region);
+      expect(region?.textContent?.trim()).toBe(DECK_TEXTS.cooking);
+      expect(button(DECK_TEXTS.like).getAttribute('aria-disabled')).toBe('true');
+      expect(button(DECK_TEXTS.like).disabled).toBe(false);
     });
 
     it('shows no card behind while a refinement is pending (FR-015)', async () => {
@@ -206,7 +221,7 @@ describe('DeckComponent', () => {
 
       expect(root.querySelector('[data-testid="back"]')).not.toBeNull();
       for (const name of [DECK_TEXTS.dislike, DECK_TEXTS.like, DECK_TEXTS.pick]) {
-        expect(button(name).disabled, name).toBe(false);
+        expect(button(name).getAttribute('aria-disabled'), name).toBeNull();
       }
     });
 
@@ -252,7 +267,7 @@ describe('DeckComponent', () => {
     it('has "<" labelled "Revenir à la carte précédente", disabled on the first card (AS3, D3, D4)', () => {
       const rewind = button(DECK_TEXTS.rewind);
       expect(rewind.textContent).toContain('<');
-      expect(rewind.disabled).toBe(true);
+      expect(rewind.getAttribute('aria-disabled')).toBe('true');
     });
 
     it('brings back the previous card and cancels its reaction (AS1)', async () => {
@@ -261,7 +276,7 @@ describe('DeckComponent', () => {
 
       expect(cardName()).toBe(STUB_RESTAURANTS[0].name);
       expect(reactions()).toEqual([]);
-      expect(button(DECK_TEXTS.rewind).disabled).toBe(true);
+      expect(button(DECK_TEXTS.rewind).getAttribute('aria-disabled')).toBe('true');
     });
   });
   describe('D18, D19 — animation and haptic feedback', () => {
