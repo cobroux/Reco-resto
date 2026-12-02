@@ -75,11 +75,14 @@ class SearchServiceTest {
 
     /** Google places "Resto 1".."Resto n", all restaurants with an address, 100 m apart from the position. */
     private void googleFinds(int count) {
-        List<JsonNode> places = IntStream.rangeClosed(1, count).mapToObj(i -> json("""
+        when(google.searchText(anyString(), any(), anyDouble(), anyList())).thenReturn(places(count));
+    }
+
+    private List<JsonNode> places(int count) {
+        return IntStream.rangeClosed(1, count).mapToObj(i -> json("""
                 {"id":"p%d","displayName":{"text":"Resto %d"},"primaryType":"restaurant",
                  "location":{"latitude":%s,"longitude":2.33},"shortFormattedAddress":"%d rue X"}"""
                 .formatted(i, i, 48.8700 + i * 0.0009, i))).toList();
-        when(google.searchText(anyString(), any(), anyDouble(), anyList())).thenReturn(places);
     }
 
     private JsonNode toolCall(String arguments) {
@@ -221,6 +224,28 @@ class SearchServiceTest {
         assertThatThrownBy(() -> search("blablabla")).isInstanceOfSatisfying(SearchException.class,
                 e -> assertThat(e.code()).isEqualTo(SearchErrorCode.NOT_UNDERSTOOD));
         verify(google, never()).searchText(anyString(), any(), anyDouble(), anyList());
+    }
+
+    @Test
+    void candidatesAreTheNearestFirstWhateverTheOrderOfGoogle() {
+        when(google.searchText(anyString(), any(), anyDouble(), anyList())).thenReturn(places(3).reversed());
+        when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("pas du JSON"));
+
+        assertThat(names(search("pizza"))).containsExactly("Resto 1", "Resto 2", "Resto 3");
+    }
+
+    @Test
+    void theModelIsAskedToRankAtLeastTheWholeDeck() {
+        googleFinds(2);
+        when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("{\"picks\":[]}"));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Object>> messages = ArgumentCaptor.forClass(List.class);
+
+        search("pizza");
+
+        verify(llm, times(2)).chat(messages.capture(), anyList());
+        assertThat(((Map<?, ?>) messages.getValue().getFirst()).get("content").toString())
+                .contains("Rank at least " + DECK_SIZE + " candidates");
     }
 
     @Test
