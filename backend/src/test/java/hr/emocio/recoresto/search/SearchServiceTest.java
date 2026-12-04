@@ -24,9 +24,12 @@ import hr.emocio.recoresto.search.config.ToolSearchProperties;
 import hr.emocio.recoresto.search.criteria.CriteriaMatcher;
 import hr.emocio.recoresto.search.criteria.MomentResolver;
 import hr.emocio.recoresto.search.google.GooglePlaceMapper;
+import hr.emocio.recoresto.search.google.GooglePlaceSource;
 import hr.emocio.recoresto.search.google.GooglePlacesClient;
 import hr.emocio.recoresto.search.llm.LlmChatClient;
 import hr.emocio.recoresto.search.restaurant.DeckSelector;
+import hr.emocio.recoresto.search.restaurant.Place;
+import hr.emocio.recoresto.search.restaurant.PlaceSource;
 import hr.emocio.recoresto.search.restaurant.Restaurant;
 import hr.emocio.recoresto.search.restaurant.RestaurantFilters;
 import hr.emocio.recoresto.search.restaurant.SearchResult;
@@ -64,9 +67,13 @@ class SearchServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SearchService(llm, google, new GooglePlaceMapper(TestCardEnrichmentProperties.defaults()),
+        service = new SearchService(llm, source(),
                 new RestaurantFilters(new CriteriaMatcher()), new DeckSelector(new ChainProperties(null, null)),
                 new MomentResolver(CLOCK), new SearchProperties(2.5, DECK_SIZE, 5), LIMITS, mapper, CLOCK);
+    }
+
+    private GooglePlaceSource source() {
+        return new GooglePlaceSource(google, new GooglePlaceMapper(TestCardEnrichmentProperties.defaults()));
     }
 
     private SearchResult search(String sentence) {
@@ -295,7 +302,7 @@ class SearchServiceTest {
     /** PR #18 review: the number of candidates never caps a deck size above 20. */
     @Test
     void aDeckSizeAboveTwentyIsHonoured() {
-        service = new SearchService(llm, google, new GooglePlaceMapper(TestCardEnrichmentProperties.defaults()),
+        service = new SearchService(llm, source(),
                 new RestaurantFilters(new CriteriaMatcher()), new DeckSelector(new ChainProperties(null, null)),
                 new MomentResolver(CLOCK), new SearchProperties(2.5, 25, 5), LIMITS, mapper, CLOCK);
         googleFinds(25); // up to about 2.5 km away: searched within 5 km
@@ -330,6 +337,24 @@ class SearchServiceTest {
 
         assertThat(appender.list).isNotEmpty().allSatisfy(event -> assertThat(event.getFormattedMessage())
                 .doesNotContain("secret", "halal", "Resto", "rue X", "secrete"));
+    }
+
+    /** A source breaking the distinct non-null id contract must not fail the search. */
+    @Test
+    void duplicateOrMissingPlaceIdsAreDropped() {
+        PlaceSource source = query -> List.of(place("p1", "A"), place("p1", "B"), place(null, "C"));
+        service = new SearchService(llm, source, new RestaurantFilters(new CriteriaMatcher()),
+                new DeckSelector(new ChainProperties(null, null)), new MomentResolver(CLOCK),
+                new SearchProperties(2.5, DECK_SIZE, 5), LIMITS, mapper, CLOCK);
+        when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\"}"), answer("{\"picks\":[]}"));
+
+        assertThat(names(search("a"))).containsExactly("A");
+    }
+
+    private static Place place(String id, String name) {
+        Restaurant restaurant = new Restaurant(name, HERE, 100, null, null, null, null, null, null, null, "1 rue X",
+                null, null, null, id, null, null, null);
+        return new Place(restaurant, true, false, null, 0, null);
     }
 
     @Test

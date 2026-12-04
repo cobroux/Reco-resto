@@ -8,13 +8,12 @@ import hr.emocio.recoresto.search.config.SearchProperties;
 import hr.emocio.recoresto.search.config.ToolSearchProperties;
 import hr.emocio.recoresto.search.criteria.MomentResolver;
 import hr.emocio.recoresto.search.criteria.SearchCriteria;
-import hr.emocio.recoresto.search.google.GooglePlace;
-import hr.emocio.recoresto.search.google.GooglePlaceMapper;
-import hr.emocio.recoresto.search.google.GooglePlaceTypes;
-import hr.emocio.recoresto.search.google.GooglePlacesClient;
 import hr.emocio.recoresto.search.llm.JsonAnswers;
 import hr.emocio.recoresto.search.llm.LlmChatClient;
 import hr.emocio.recoresto.search.restaurant.DeckSelector;
+import hr.emocio.recoresto.search.restaurant.Place;
+import hr.emocio.recoresto.search.restaurant.PlaceQuery;
+import hr.emocio.recoresto.search.restaurant.PlaceSource;
 import hr.emocio.recoresto.search.restaurant.Restaurant;
 import hr.emocio.recoresto.search.restaurant.RestaurantFilters;
 import hr.emocio.recoresto.search.restaurant.SearchResult;
@@ -40,11 +39,11 @@ import tools.jackson.databind.json.JsonMapper;
  * The language model drives the search by tool calling (prototype, no spec).
  * <ol>
  * <li>The model calls {@code search_restaurants} with the criteria it reads in the sentence.</li>
- * <li>The backend runs the tool: Google Text Search around the browser position (the model never gives a place),
+ * <li>The backend runs the tool: a {@link PlaceSource} search around the browser position (the model never gives a place),
  * then the strict filters (open, radius, diets, status, one per chain), and gives back compact candidates with short
  * ids ({@code r1}, {@code r2}...).</li>
  * <li>The model picks and ranks candidates by id, with a short reason and a dish to try; the backend builds the
- * cards from the Google data, so no restaurant can be invented.</li>
+ * cards from the source data, so no restaurant can be invented.</li>
  * </ol>
  * At most {@code search.tool.max-rounds} model requests and {@code search.tool.max-tool-calls} searches. A model
  * that answers without searching did not take the sentence for a restaurant request: {@code NOT_UNDERSTOOD}. Any
@@ -57,14 +56,6 @@ public class SearchService {
     private static final Logger log = LoggerFactory.getLogger(SearchService.class);
 
     private static final String TOOL_NAME = "search_restaurants";
-
-    private static final String GOOGLE_PRICE_PREFIX = "PRICE_LEVEL_";
-    /** Tool price names ("inexpensive"...) to Google levels, from the single table of {@link GooglePlaceMapper}. */
-    private static final Map<String, String> PRICE_LEVELS = GooglePlaceMapper.PRICE_LEVELS.keySet().stream()
-            .collect(Collectors.toMap(level -> level.substring(GOOGLE_PRICE_PREFIX.length()).toLowerCase(Locale.ROOT),
-                    level -> level));
-    /** The diets Google can state, from the single table of {@link GooglePlaceTypes}. */
-    private static final Set<String> DIETS = GooglePlaceTypes.DIET_TYPES.keySet();
 
     private static final DateTimeFormatter NOW_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm (EEEE)",
             Locale.ENGLISH);
@@ -107,13 +98,13 @@ public class SearchService {
                             "query", Map.of("type", "string",
                                     "description", "Short French text of what to eat, or \"restaurant\""),
                             "price_levels", Map.of("type", "array", "items", Map.of("type", "string", "enum",
-                                    sorted(PRICE_LEVELS.keySet()))),
+                                    sorted(PlaceQuery.PRICE_LEVELS))),
                             "open_at", Map.of("type", "string",
                                     "description", "\"now\" or a local date-time such as 2026-11-28T12:30"),
                             "radius_m", Map.of("type", "integer", "description", "Search radius in meters"),
                             "walking_minutes", Map.of("type", "integer", "description", "Travel time on foot"),
                             "diets", Map.of("type", "array", "items", Map.of("type", "string", "enum",
-                                    sorted(DIETS)))),
+                                    sorted(PlaceQuery.DIETS)))),
                     "required", List.of("query")))));
 
     /** One pick of the model: the candidate index, then its reason and dish, {@code null} when not given. */
@@ -122,12 +113,11 @@ public class SearchService {
 
     /** One run of the tool: what was searched, and the candidates in backend order. */
     private record ToolRun(SearchCriteria criteria, List<Restaurant> candidates, List<Restaurant> zone,
-            Map<String, JsonNode> rawById) {
+            Map<String, Place> placesById) {
     }
 
     private final LlmChatClient llm;
-    private final GooglePlacesClient google;
-    private final GooglePlaceMapper placeMapper;
+    private final PlaceSource source;
     private final RestaurantFilters filters;
     private final DeckSelector deckSelector;
     private final MomentResolver momentResolver;
@@ -136,12 +126,11 @@ public class SearchService {
     private final JsonMapper mapper;
     private final Clock clock;
 
-    public SearchService(LlmChatClient llm, GooglePlacesClient google, GooglePlaceMapper placeMapper,
+    public SearchService(LlmChatClient llm, PlaceSource source,
             RestaurantFilters filters, DeckSelector deckSelector, MomentResolver momentResolver,
             SearchProperties properties, ToolSearchProperties limits, JsonMapper mapper, Clock clock) {
         this.llm = llm;
-        this.google = google;
-        this.placeMapper = placeMapper;
+        this.source = source;
         this.filters = filters;
         this.deckSelector = deckSelector;
         this.momentResolver = momentResolver;
@@ -229,18 +218,18 @@ public class SearchService {
         String query = text(args.path("query"));
         query = query == null ? "restaurant" : query.substring(0, Math.min(query.length(), limits.maxQueryLength()));
 
-        List<String> googlePrices = new ArrayList<>();
+        List<String> prices = new ArrayList<>();
         args.path("price_levels").forEach(level -> {
-            String googleLevel = PRICE_LEVELS.get(level.asString().toLowerCase(Locale.ROOT));
-            if (googleLevel != null && !googlePrices.contains(googleLevel)) {
-                googlePrices.add(googleLevel);
+            String value = level.asString().toLowerCase(Locale.ROOT);
+            if (PlaceQuery.PRICE_LEVELS.contains(value) && !prices.contains(value)) {
+                prices.add(value);
             }
         });
 
         List<String> diets = new ArrayList<>();
         args.path("diets").forEach(diet -> {
             String value = diet.asString().toLowerCase(Locale.ROOT);
-            if (DIETS.contains(value) && !diets.contains(value)) {
+            if (PlaceQuery.DIETS.contains(value) && !diets.contains(value)) {
                 diets.add(value);
             }
         });
@@ -266,25 +255,23 @@ public class SearchService {
         SearchCriteria criteria = new SearchCriteria(query, diets, openAt == null ? "now" : openAt,
                 (int) Math.round(radius));
 
-        List<JsonNode> raw = google.searchText(query, position, radius, googlePrices);
-        Map<String, JsonNode> rawById = new LinkedHashMap<>();
-        Map<String, GooglePlace> places = new LinkedHashMap<>();
-        for (JsonNode node : raw) {
-            placeMapper.map(node, List.of(position)).ifPresent(place -> {
-                if (place.id() != null && places.putIfAbsent(place.id(), place) == null) {
-                    rawById.put(place.id(), node);
-                }
-            });
+        List<Place> found = source.search(new PlaceQuery(query, position, radius, prices));
+        Map<String, Place> placesById = new LinkedHashMap<>();
+        for (Place place : found) {
+            String id = place.restaurant().placeId();
+            if (id != null) {
+                placesById.putIfAbsent(id, place);
+            }
         }
         // Nearest first: Google orders by relevance, and the deck and the model see only the first candidates.
-        List<Restaurant> kept = filters.apply(List.copyOf(places.values()), criteria, radius, moment).stream()
+        List<Restaurant> kept = filters.apply(List.copyOf(placesById.values()), criteria, radius, moment).stream()
                 .sorted(Comparator.comparing(Restaurant::distanceMeters)).toList();
         DeckSelector.Selection selection = deckSelector.select(List.of(kept),
                 Math.max(limits.maxCandidates(), properties.deckSize()));
-        log.info("Agent tool: query of {} chars, prices {}, {} diets, radius {} m, moment {} -> Google {}, kept {}, "
-                + "candidates {} in {} ms", query.length(), googlePrices, diets.size(), Math.round(radius), moment,
-                raw.size(), kept.size(), selection.deck().size(), millis(start));
-        return new ToolRun(criteria, selection.deck(), selection.zone(), rawById);
+        log.info("Agent tool: query of {} chars, prices {}, {} diets, radius {} m, moment {} -> source {}, kept {}, "
+                + "candidates {} in {} ms", query.length(), prices, diets.size(), Math.round(radius), moment,
+                found.size(), kept.size(), selection.deck().size(), millis(start));
+        return new ToolRun(criteria, selection.deck(), selection.zone(), placesById);
     }
 
     /** The compact candidates the model reads: short ids, no address, no photo, no hours. */
@@ -292,19 +279,19 @@ public class SearchService {
         List<Map<String, Object>> candidates = new ArrayList<>();
         for (int i = 0; i < run.candidates().size(); i++) {
             Restaurant restaurant = run.candidates().get(i);
-            JsonNode raw = run.rawById().getOrDefault(restaurant.placeId(), mapper.createObjectNode());
+            Place place = run.placesById().get(restaurant.placeId());
             Map<String, Object> candidate = new LinkedHashMap<>();
             candidate.put("id", "r" + (i + 1));
             candidate.put("name", restaurant.name());
             putIfPresent(candidate, "cuisine", restaurant.cuisine());
             putIfPresent(candidate, "price", restaurant.priceLevel());
-            if (raw.path("rating").isNumber()) {
-                candidate.put("rating", raw.path("rating").asDouble());
-                candidate.put("reviews", raw.path("userRatingCount").asInt(0));
+            if (place != null && place.rating() != null) {
+                candidate.put("rating", place.rating());
+                candidate.put("reviews", place.reviews());
             }
             putIfPresent(candidate, "distance_m", restaurant.distanceMeters());
             putIfPresent(candidate, "diets", restaurant.diets());
-            putIfPresent(candidate, "summary", text(raw.path("editorialSummary").path("text")));
+            putIfPresent(candidate, "summary", place == null ? null : place.summary());
             candidates.add(candidate);
         }
         return mapper.writeValueAsString(Map.of("count", candidates.size(), "candidates", candidates));

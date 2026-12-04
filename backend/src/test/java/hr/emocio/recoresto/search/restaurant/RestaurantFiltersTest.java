@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import hr.emocio.recoresto.search.criteria.CriteriaMatcher;
 import hr.emocio.recoresto.search.criteria.SearchCriteria;
-import hr.emocio.recoresto.search.google.GooglePlace;
+import hr.emocio.recoresto.search.google.GooglePlaceTypes;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.HashMap;
@@ -32,9 +32,14 @@ class RestaurantFiltersTest {
                 NO_CRITERIA, radiusMeters, moment);
     }
 
-    private static GooglePlace place(Restaurant restaurant, String status, String... types) {
-        return new GooglePlace(restaurant.name(), List.of(types), types.length == 0 ? null : types[0], status, null,
-                restaurant);
+    private static Place place(Restaurant r, String status, String... types) {
+        List<String> diets = GooglePlaceTypes.statedDiets(List.of(types), null);
+        Restaurant restaurant = new Restaurant(r.name(), r.location(), r.distanceMeters(), r.cuisine(),
+                diets.isEmpty() ? null : diets, r.keywords(), r.priceLevel(), r.openingHours(), r.photoUrl(),
+                r.signatureDish(), r.address(), r.phone(), r.menu(), r.website(), r.placeId(), r.photoAttributions(),
+                r.photoSourceUri(), r.attributions());
+        return new Place(restaurant, types.length > 0 && GooglePlaceTypes.isRestaurant(types[0]),
+                status != null && !status.equals("OPERATIONAL"), null, 0, null);
     }
 
     private static Restaurant at(String name, int distanceMeters) {
@@ -48,9 +53,9 @@ class RestaurantFiltersTest {
     /** D6: a place whose primary type is not a restaurant is excluded, even when "restaurant" is among its types. */
     @Test
     void placeWhosePrimaryTypeIsNotARestaurantIsExcluded() {
-        GooglePlace cinema = place(at("cinema", 100), "OPERATIONAL", "movie_theater", "restaurant", "food");
-        GooglePlace mall = place(at("mall", 100), "OPERATIONAL", "shopping_mall", "restaurant");
-        GooglePlace bistro = place(at("bistro", 100), "OPERATIONAL", "french_restaurant", "restaurant", "food");
+        Place cinema = place(at("cinema", 100), "OPERATIONAL", "movie_theater", "restaurant", "food");
+        Place mall = place(at("mall", 100), "OPERATIONAL", "shopping_mall", "restaurant");
+        Place bistro = place(at("bistro", 100), "OPERATIONAL", "french_restaurant", "restaurant", "food");
 
         assertThat(names(filters.apply(List.of(cinema, mall, bistro), NO_CRITERIA, 2500, SATURDAY_NOON)))
                 .containsExactly("bistro");
@@ -157,7 +162,7 @@ class RestaurantFiltersTest {
     /** 008 D9 (3): closed and future places are excluded; operational and missing status are kept. */
     @Test
     void closedAndFuturePlacesAreExcludedOperationalAndUnknownStatusAreKept() {
-        List<GooglePlace> places = List.of(place(at("operational", 100), "OPERATIONAL", "restaurant"),
+        List<Place> places = List.of(place(at("operational", 100), "OPERATIONAL", "restaurant"),
                 place(at("unknown", 100), null, "restaurant"),
                 place(at("temporarily", 100), "CLOSED_TEMPORARILY", "restaurant"),
                 place(at("permanently", 100), "CLOSED_PERMANENTLY", "restaurant"),
@@ -170,7 +175,7 @@ class RestaurantFiltersTest {
     /** 008 D6: only restaurant and *_restaurant places are restaurants. */
     @Test
     void placesThatAreNotRestaurantsAreExcluded() {
-        List<GooglePlace> places = List.of(place(at("restaurant", 100), "OPERATIONAL", "restaurant", "food"),
+        List<Place> places = List.of(place(at("restaurant", 100), "OPERATIONAL", "restaurant", "food"),
                 place(at("thai", 100), "OPERATIONAL", "thai_restaurant"),
                 place(at("cafe", 100), "OPERATIONAL", "cafe", "food"),
                 place(at("bar", 100), "OPERATIONAL", "bar"),
@@ -184,7 +189,7 @@ class RestaurantFiltersTest {
     @Test
     void placesNotStatingARequiredDietAreExcluded() {
         SearchCriteria vegan = new SearchCriteria("pizza", List.of("vegan"), null, null);
-        List<GooglePlace> places = List.of(place(at("vegan", 100), "OPERATIONAL", "pizza_restaurant",
+        List<Place> places = List.of(place(at("vegan", 100), "OPERATIONAL", "pizza_restaurant",
                 "vegan_restaurant", "restaurant"), place(at("other", 100), "OPERATIONAL", "pizza_restaurant",
                 "restaurant"));
 
@@ -194,7 +199,7 @@ class RestaurantFiltersTest {
     /** 008 T10, T23 and SC-005 on Google places: address, radius and unknown hours rules unchanged. */
     @Test
     void theExistingRulesStillApplyToGooglePlaces() {
-        List<GooglePlace> places = List.of(
+        List<Place> places = List.of(
                 place(of("noAddress", null, CENTER, 100, null), "OPERATIONAL", "restaurant"),
                 place(of("far", "1 rue far", CENTER, 3000, null), "OPERATIONAL", "restaurant"),
                 place(of("unknownHours", "1 rue u", CENTER, 100, null), "OPERATIONAL", "restaurant"),
