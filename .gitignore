@@ -128,3 +128,12 @@ CLAUDE.local.md
 .claude/skills/impeccable/
 .impeccable/
 graphify-out/
+
+# ==========================================
+# OSM import (infra/osm/import.sh)
+# ==========================================
+*.osm.pbf
+*.osm.pbf.part
+*.geojsonseq.gz
+*.geojsonseq.gz.tmp
+!backend/src/test/resources/osm/*.geojsonseq.gz
