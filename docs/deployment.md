@@ -51,6 +51,23 @@ The smoke test calls `https://reco-resto.duckdns.org/api/hello`, so the DuckDNS 
 2. Check it resolves: `nslookup reco-resto.duckdns.org 8.8.8.8`.
 3. Keep ports 80 and 443 open (Let's Encrypt validates over port 80).
 
+## Restaurant data (OpenStreetMap import)
+
+`infra/osm/import.sh` builds the restaurant file on a developer machine, never on the server.
+
+Prerequisites: `curl`, `osmium-tool` (`brew install osmium-tool`), `gzip`, `grep`, and about 5.2 GB of free disk for the France extract (5.1 GB).
+
+```
+infra/osm/import.sh                          # France, from Geofabrik
+infra/osm/import.sh path/or/url.osm.pbf      # another extract
+```
+
+It writes `restaurants.geojsonseq.gz` in the current directory (8 MB for France) and prints the restaurant count and the `cuisine` value counts. A downloaded extract stays next to it. Neither is versioned.
+
+- The France download took about 4 h from the developer machine; rerun the command to resume it. If `osmium` then reports a corrupt file (the `-latest` extract changed in between), delete the `.osm.pbf.part` file and start again.
+- Filtering France takes about 1.5 min on an ARM64 Mac.
+- Test: `infra/osm/import.test.sh`.
+
 ## Known limits
 
 - The DuckDNS name is hard-coded in `docker-compose.yml` (Caddy `--from`); changing the name means editing it there and in `deploy.yml` (smoke test).
