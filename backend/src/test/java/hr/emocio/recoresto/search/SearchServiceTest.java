@@ -341,14 +341,14 @@ class SearchServiceTest {
 
     /** A source breaking the distinct non-null id contract must not fail the search. */
     @Test
-    void duplicateOrMissingPlaceIdsDoNotFailTheSearch() {
+    void duplicateOrMissingPlaceIdsAreDropped() {
         PlaceSource source = query -> List.of(place("p1", "A"), place("p1", "B"), place(null, "C"));
         service = new SearchService(llm, source, new RestaurantFilters(new CriteriaMatcher()),
                 new DeckSelector(new ChainProperties(null, null)), new MomentResolver(CLOCK),
                 new SearchProperties(2.5, DECK_SIZE, 5), LIMITS, mapper, CLOCK);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\"}"), answer("{\"picks\":[]}"));
 
-        assertThat(names(search("a"))).containsExactly("A", "C");
+        assertThat(names(search("a"))).containsExactly("A");
     }
 
     private static Place place(String id, String name) {

@@ -264,7 +264,7 @@ public class SearchService {
             }
         }
         // Nearest first: Google orders by relevance, and the deck and the model see only the first candidates.
-        List<Restaurant> kept = filters.apply(found, criteria, radius, moment).stream()
+        List<Restaurant> kept = filters.apply(List.copyOf(placesById.values()), criteria, radius, moment).stream()
                 .sorted(Comparator.comparing(Restaurant::distanceMeters)).toList();
         DeckSelector.Selection selection = deckSelector.select(List.of(kept),
                 Math.max(limits.maxCandidates(), properties.deckSize()));
