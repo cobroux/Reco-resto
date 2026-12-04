@@ -2,7 +2,9 @@ package hr.emocio.recoresto.search.criteria;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import hr.emocio.recoresto.search.google.GooglePlace;
+import hr.emocio.recoresto.search.google.GooglePlaceTypes;
+import hr.emocio.recoresto.search.restaurant.Place;
+import hr.emocio.recoresto.search.restaurant.Restaurant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -18,8 +20,11 @@ class CriteriaMatcherTest {
         return new SearchCriteria("restaurant", List.of(diets), null, null);
     }
 
-    private static GooglePlace withVegetarian(Boolean servesVegetarianFood, String... types) {
-        return new GooglePlace("id", List.of(types), null, "OPERATIONAL", servesVegetarianFood, null);
+    private static Place withVegetarian(Boolean servesVegetarianFood, String... types) {
+        List<String> diets = GooglePlaceTypes.statedDiets(List.of(types), servesVegetarianFood);
+        Restaurant restaurant = new Restaurant("a", null, null, null, diets.isEmpty() ? null : diets, null, null, null,
+                null, null, null, null, null, null, "id", null, null, null);
+        return new Place(restaurant, true, false, null, 0, null);
     }
 
     @Test
