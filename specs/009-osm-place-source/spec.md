@@ -93,8 +93,8 @@ Le développeur lance un script avant un déploiement et livre le nouveau fichie
 - **FR-004** : seuls les éléments `amenity=restaurant` ayant un nom sont retenus à la recherche.
 - **FR-005** : la recherche se fait autour de la position GPS, rayon par défaut et maximal de 2,5 km, minimal de 300 m.
 - **FR-006** : les règles existantes restent : ouvert au moment visé (et ouvrant bientôt pour une recherche « maintenant »), horaires inconnus gardés, taille du deck, une carte par chaîne, messages d'échec de la spec 002.
-- **FR-007** : un restaurant sans `addr:*` DOIT être gardé, avec l'adresse partielle tirée des `addr:*` présents, sinon « latitude, longitude » à 5 décimales. Sans géocodage externe. Sans `addr:*`, l'itinéraire vise les coordonnées seules.
-- **FR-008** : chaque restaurant fournit, quand la donnée existe : nom, position, distance, adresse, cuisine, régimes, horaires, site web (`website` ou `contact:website`), téléphone (`phone` ou `contact:phone`). Une donnée absente reste absente.
+- **FR-007** : un restaurant sans adresse DOIT être gardé, avec l'adresse partielle tirée des `addr:*` présents (repli sur `contact:*`, numéro de rue seulement avec la rue), sinon « latitude, longitude » à 5 décimales. Sans géocodage externe. Sans `addr:*` ni `contact:*`, l'itinéraire vise les coordonnées seules.
+- **FR-008** : chaque restaurant fournit, quand la donnée existe : nom, position, distance, adresse, cuisine, régimes, horaires, site web (`website`, ou `contact:website` si `website` est absent ou inutilisable), téléphone (`phone` ou `contact:phone`). Une donnée absente reste absente. Nom et cuisine sont coupés à 100 caractères.
 - **FR-009** : aucune note, aucun avis, aucun prix et aucune source tierce.
 - **FR-010** : aucune extraction de prix en V2 et le filtre de prix est retiré de la recherche (décision du 2026-12-04, remplace « prix affiché quand le site le donne » de l'issue #9).
 - **FR-011** : un régime n'est listé que s'il est tagué `yes` ou `only` ; l'absence de tag ne veut pas dire « non servi ».
@@ -102,7 +102,7 @@ Le développeur lance un script avant un déploiement et livre le nouveau fichie
 - **FR-013** : tout écran montrant des données OpenStreetMap, carte comprise, DOIT afficher « © OpenStreetMap contributors » avec le lien vers la page de copyright (ODbL).
 - **FR-014** : les données restent en mémoire du service ; les données mises à jour sont prises en compte au redémarrage.
 - **FR-015** : la mise à jour est manuelle, par un script lancé avant un déploiement, hors du serveur ; le fichier produit n'est pas versionné.
-- **FR-016** : un fichier absent ou illisible DOIT empêcher le démarrage, avec un message explicite.
+- **FR-016** : un fichier absent, illisible ou sans aucun restaurant chargé DOIT empêcher le démarrage, avec un message explicite.
 - **FR-017** : le contrat de recherche reste compatible : les champs ajoutés sont optionnels et aucun champ existant ne change de sens.
 - **FR-018** : la date des données est notée dans les journaux au démarrage et n'est pas montrée à l'utilisateur.
 

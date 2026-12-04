@@ -7,7 +7,7 @@ search:
   tool:
     # Radius the model may ask for, in meters.
     min-radius-meters: 300
-    max-radius-meters: 5000
+    max-radius-meters: 2500
     # Longest text sent to Google Text Search, and longest reason or dish shown on a card, in characters.
     max-query-length: 100
     max-reason-length: 120
@@ -84,6 +84,10 @@ llm:
   max-tokens: ${LLM_MAX_TOKENS:10000}
   # Sampling temperature: 0 gives the same reading of the same sentence (product owner, 2026-11-26).
   temperature: ${LLM_TEMPERATURE:0}
+
+# OpenStreetMap restaurants (spec 009): file built by infra/osm/import.sh; required at startup.
+osm:
+  data-file: ${OSM_DATA_FILE:}
 
 # Google Places API (New), spec 008. Each value can be overridden by the GOOGLE_PLACES_* variable of the same name;
 # decisions: specs/008-google-places-source/plan.md "Product owner decisions (2026-11-25)".

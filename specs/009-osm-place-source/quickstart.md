@@ -16,6 +16,8 @@ osmium fileinfo -e <extrait>.osm.pbf | grep -i bbox   # couverture : métropole 
 
 Attendu : environ 92 700 restaurants (mesure du 2026-12-04), comptage des cuisines affiché.
 
+Import du 2026-12-04 (données 2026-12-03T23:00:51Z) : 92 748 restaurants ; métropole et Corse seulement (lat 41,37 à 51,09, lon -5,10 à 9,56).
+
 ## 2. Tests
 
 ```bash
