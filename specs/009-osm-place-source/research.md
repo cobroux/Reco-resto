@@ -115,3 +115,54 @@ Le téléchargement de la France a pris environ 4 h depuis ce poste, avec des co
 Points de l'issue #8 restant ouverts :
 - comparaison avec les decks Google sur les phrases de référence de la spec 008 ;
 - vérification des affirmations sur Overture, FSQ OS Places et Foursquare (horaires, licence, prix).
+
+## Décisions du plan (2026-12-04)
+
+Phase 0 de `/speckit-plan`. Aucune inconnue technique bloquante ; les valeurs métier restantes sont les questions Q1 à Q8 de `plan.md`.
+
+### R1 – Index : liste en mémoire, parcours linéaire
+
+- **Décision** : `OsmPlaceSource` garde une `List<Restaurant>` et la parcourt à chaque recherche (boîte englobante, puis distance haversine de `Position.distanceMetersTo`).
+- **Raison** : 92 748 éléments ; une comparaison de coordonnées par élément reste de l'ordre de la milliseconde, sans structure à maintenir. Le spike retenait déjà l'index en mémoire plutôt que SQLite.
+- **Alternatives** : grille de 0,02° du spike (gain inutile à ce volume, code en plus) ; SQLite + R-tree (dépendance, repli si la zone dépasse la France).
+
+### R2 – Format du fichier : GeoJSONSeq gzippé, en-tête daté
+
+- **Décision** : sortie de `osmium export -f geojsonseq -a type,id --geometry-types=point,polygon`, filtrée sur `"amenity":"restaurant"` (comme le spike), précédée d'une ligne `{"osm_timestamp": …}` lue par `osmium fileinfo`, gzippée.
+- **Raison** : commandes mesurées par le spike ; Jackson (déjà présent) lit une ligne à la fois ; la date des données (FR-018) n'existe pas dans le GeoJSON.
+- **Alternatives** : date dans le nom du fichier (fragile à lire) ; date de modification du fichier (date de l'import, pas des données).
+
+### R3 – Position d'une surface : centre de la boîte englobante
+
+- **Décision** : pour un `Polygon` ou `MultiPolygon`, moyenne des minimums et maximums de latitude et de longitude de tous ses points, calculée au chargement.
+- **Raison** : la spec dit « centre de l'emprise » ; c'est la mesure du spike.
+- **Alternative** : centroïde géométrique (plus de code, écart négligeable pour un bâtiment).
+
+### R4 – Une seule implémentation de `PlaceSource`, sans flag
+
+- **Décision** : `OsmPlaceSource` remplace `GooglePlaceSource` dans la PR de #13.
+- **Raison** : spec « aucun flag » ; deux beans `PlaceSource` rendraient l'injection ambiguë.
+- **Alternative** : `PLACES_SOURCE` de l'issue #13 (contraire à la spec).
+
+### R5 – Adresse construite par le back
+
+- **Décision** : `address` toujours rempli (FR-007) ; repli « lat, lon » à 5 décimales, `Locale.ROOT`.
+- **Raison** : le contrat 008 rend `address` obligatoire et le front écarte un restaurant sans adresse (`deck-input.ts`) ; FR-017 interdit de changer ce sens.
+- **Alternative** : `address` absent et repli au front (change le contrat, trois gabarits à modifier).
+
+### R6 – Filtre de cuisine et tri dans l'adaptateur
+
+- **Décision** : `PlaceQuery` porte `cuisines` ; `OsmPlaceSource` filtre (cuisine OU nom) et ordonne (nom correspondant aux mots de `query` d'abord, puis distance). `SearchService` ne trie plus.
+- **Raison** : l'adaptateur a les tags ; l'ordre de la source est déjà le contrat de `PlaceSource`.
+- **Alternative** : étendre `CriteriaMatcher` et `SearchCriteria` (la réponse exposerait un champ de plus, sans besoin).
+
+### R7 – Attribution par le champ existant `attributions`
+
+- **Décision** : `DataProvider("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright")` sur chaque restaurant ; pas de champ `source`.
+- **Raison** : le rendu existe déjà sur la carte du deck ; Google disparaît, donc rien à distinguer.
+- **Alternative** : texte en dur dans le front (deux représentations de la source).
+
+### R8 – Configuration
+
+- **Décision** : `OsmProperties(String dataFile)`, préfixe `osm`, `osm.data-file: ${OSM_DATA_FILE:}` ; liste des cuisines dans `search.tool.cuisines` de `application.yml`.
+- **Raison** : convention du dépôt (`@ConfigurationProperties` + valeurs dans `application.yml` seulement, comme `search.chains.known-names`).
