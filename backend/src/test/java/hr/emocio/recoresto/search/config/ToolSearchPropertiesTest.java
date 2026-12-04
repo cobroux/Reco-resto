@@ -20,7 +20,7 @@ class ToolSearchPropertiesTest {
     @Test
     void theLimitsOfApplicationYmlAreRead() {
         runner.run(context -> assertThat(context.getBean(ToolSearchProperties.class))
-                .isEqualTo(new ToolSearchProperties(300, 5000, 100, 120, 20, 3, 2)));
+                .isEqualTo(new ToolSearchProperties(300, 2500, 100, 120, 20, 3, 2)));
     }
 
     @Test

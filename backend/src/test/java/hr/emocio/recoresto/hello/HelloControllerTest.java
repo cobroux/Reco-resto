@@ -10,7 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(properties = "osm.data-file=src/test/resources/osm/opera.geojsonseq.gz")
 @AutoConfigureMockMvc
 class HelloControllerTest {
 
