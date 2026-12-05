@@ -83,6 +83,14 @@ Limites :
 - JDK 25 sur Mac, pas Java 21 sur l'EC2 ;
 - un rechargement à chaud garderait deux index à la fois (non mesuré).
 
+### Mesure dans le backend (#13, 2026-12-04)
+
+France (données 2026-12-03T23:00:51Z) : 89 884 restaurants chargés, 2 864 lignes ignorées. Java 21.0.5 sur Mac, `-Xmx384m -XX:+UseSerialGC`.
+
+- `OsmPlaceSource` seul (`MemoryMXBean` après trois `System.gc()`, moins le départ de 3,5 Mo) : **62,9 Mo** retenus ; chargement en 2,0 à 2,5 s (3 essais).
+- Application complète démarrée, après `jcmd GC.run` : environ 80 Mo de heap utilisé ; mémoire résidente 253 Mo (avant toute recherche).
+- Recherche à l'Opéra à 2,5 km : 4 007 restaurants, 2 à 31 ms.
+
 ## SQLite
 
 Une table `place` (14 colonnes) et une table virtuelle `rtree`. Requête « carré de 2,5 km de demi-côté autour de l'Opéra » : 4 622 lignes, médiane sur 20 exécutions de 6 ms (base IDF) et 13 ms (base France), en Python, cache chaud. Le filtre circulaire reste à faire après le R-tree.

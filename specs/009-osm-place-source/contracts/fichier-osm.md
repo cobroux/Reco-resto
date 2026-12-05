@@ -24,7 +24,7 @@ La ligne peut commencer par le séparateur RS (`0x1E`) de la RFC 8142 selon la v
 
 ## Lecture
 
-- Fichier absent, illisible, non gzip, ou première ligne sans `osm_timestamp` : échec du démarrage, message nommant `OSM_DATA_FILE`.
+- Fichier absent, illisible, non gzip, première ligne sans `osm_timestamp`, ou aucun restaurant chargé : échec du démarrage, message nommant `OSM_DATA_FILE`.
 - Ligne illisible ou élément sans nom, sans `amenity=restaurant` ou sans coordonnées valides : ignoré, compté dans un journal de démarrage.
 - Géométrie `Point` : ses coordonnées. `Polygon` / `MultiPolygon` : centre de la boîte englobante.
 - Les coordonnées GeoJSON sont `[longitude, latitude]`.

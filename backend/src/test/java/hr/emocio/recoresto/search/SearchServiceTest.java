@@ -3,10 +3,8 @@ package hr.emocio.recoresto.search;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -19,16 +17,13 @@ import hr.emocio.recoresto.search.api.SearchException;
 import hr.emocio.recoresto.search.api.SearchRequest;
 import hr.emocio.recoresto.search.config.ChainProperties;
 import hr.emocio.recoresto.search.config.SearchProperties;
-import hr.emocio.recoresto.search.config.TestCardEnrichmentProperties;
 import hr.emocio.recoresto.search.config.ToolSearchProperties;
 import hr.emocio.recoresto.search.criteria.CriteriaMatcher;
 import hr.emocio.recoresto.search.criteria.MomentResolver;
-import hr.emocio.recoresto.search.google.GooglePlaceMapper;
-import hr.emocio.recoresto.search.google.GooglePlaceSource;
-import hr.emocio.recoresto.search.google.GooglePlacesClient;
 import hr.emocio.recoresto.search.llm.LlmChatClient;
 import hr.emocio.recoresto.search.restaurant.DeckSelector;
 import hr.emocio.recoresto.search.restaurant.Place;
+import hr.emocio.recoresto.search.restaurant.PlaceQuery;
 import hr.emocio.recoresto.search.restaurant.PlaceSource;
 import hr.emocio.recoresto.search.restaurant.Restaurant;
 import hr.emocio.recoresto.search.restaurant.RestaurantFilters;
@@ -51,7 +46,7 @@ import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The tool-calling search, with the model and Google replaced by mocks; filters and deck are the real ones. */
+/** The tool-calling search, with the model and the source replaced by mocks; filters and deck are the real ones. */
 class SearchServiceTest {
 
     private static final Position HERE = new Position(48.8700, 2.3300);
@@ -62,34 +57,31 @@ class SearchServiceTest {
 
     private final JsonMapper mapper = JsonMapper.builder().build();
     private final LlmChatClient llm = mock(LlmChatClient.class);
-    private final GooglePlacesClient google = mock(GooglePlacesClient.class);
+    private final PlaceSource source = mock(PlaceSource.class);
     private SearchService service;
 
     @BeforeEach
     void setUp() {
-        service = new SearchService(llm, source(),
+        service = new SearchService(llm, source,
                 new RestaurantFilters(new CriteriaMatcher()), new DeckSelector(new ChainProperties(null, null)),
                 new MomentResolver(CLOCK), new SearchProperties(2.5, DECK_SIZE, 5), LIMITS, mapper, CLOCK);
-    }
-
-    private GooglePlaceSource source() {
-        return new GooglePlaceSource(google, new GooglePlaceMapper(TestCardEnrichmentProperties.defaults()));
     }
 
     private SearchResult search(String sentence) {
         return service.search(new SearchRequest(sentence, HERE), false);
     }
 
-    /** Google places "Resto 1".."Resto n", all restaurants with an address, 100 m apart from the position. */
-    private void googleFinds(int count) {
-        when(google.searchText(anyString(), any(), anyDouble(), anyList())).thenReturn(places(count));
+    /** The source finds "Resto 1".."Resto n", all with an address, 100 m apart from the position. */
+    private void sourceFinds(int count) {
+        when(source.search(any())).thenReturn(places(count));
     }
 
-    private List<JsonNode> places(int count) {
-        return IntStream.rangeClosed(1, count).mapToObj(i -> json("""
-                {"id":"p%d","displayName":{"text":"Resto %d"},"primaryType":"restaurant",
-                 "location":{"latitude":%s,"longitude":2.33},"shortFormattedAddress":"%d rue X"}"""
-                .formatted(i, i, 48.8700 + i * 0.0009, i))).toList();
+    private List<Place> places(int count) {
+        return IntStream.rangeClosed(1, count).mapToObj(i -> {
+            Position location = new Position(48.8700 + i * 0.0009, 2.33);
+            return place("p" + i, "Resto " + i, location, (int) Math.round(HERE.distanceMetersTo(location)),
+                    i + " rue X");
+        }).toList();
     }
 
     private JsonNode toolCall(String arguments) {
@@ -111,14 +103,14 @@ class SearchServiceTest {
 
     @Test
     void theModelSearchesThenItsPicksComeFirstWithTheirReasonAndDishAndTheDeckIsCompleted() {
-        googleFinds(3);
+        sourceFinds(3);
         when(llm.chat(anyList(), anyList())).thenReturn(
                 toolCall("{\"query\":\"burger\",\"price_levels\":[\"inexpensive\",\"cheap\"],\"radius_m\":800}"),
                 answer("{\"picks\":[{\"id\":\"r2\",\"reason\":\"Burger maison\",\"dish\":\"Cheeseburger\"}]}"));
 
         SearchResult result = search("un burger pas cher à moins de 800 m");
 
-        verify(google).searchText("burger", HERE, 800.0, List.of("PRICE_LEVEL_INEXPENSIVE"));
+        verify(source).search(new PlaceQuery("burger", HERE, 800.0, List.of("inexpensive")));
         assertThat(names(result)).containsExactly("Resto 2", "Resto 1", "Resto 3");
         assertThat(result.deck()).extracting(Restaurant::reason).containsExactly("Burger maison", null, null);
         assertThat(result.deck()).extracting(Restaurant::signatureDish).containsExactly("Cheeseburger", null, null);
@@ -130,7 +122,7 @@ class SearchServiceTest {
 
     @Test
     void theDeckStopsAtTheDeckSizeAndTheZoneHoldsEveryCandidateWhenAsked() {
-        googleFinds(6);
+        sourceFinds(6);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"),
                 answer("{\"picks\":[{\"id\":\"r6\",\"reason\":\"a\"},{\"id\":\"r5\",\"reason\":\"b\"}]}"));
 
@@ -142,7 +134,7 @@ class SearchServiceTest {
 
     @Test
     void unknownRepeatedOrMalformedIdsAreIgnoredAndALongReasonOrDishIsCut() {
-        googleFinds(2);
+        sourceFinds(2);
         String longReason = "x".repeat(200);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"),
                 answer("Voici : {\"picks\":[{\"id\":\"r9\"},{\"id\":\"p1\"},{\"id\":\"r2\",\"reason\":\"" + longReason
@@ -156,8 +148,8 @@ class SearchServiceTest {
     }
 
     @Test
-    void theToolArgumentsAreCheckedBeforeGoogleIsCalled() {
-        googleFinds(1);
+    void theToolArgumentsAreCheckedBeforeTheSourceIsCalled() {
+        sourceFinds(1);
         when(llm.chat(anyList(), anyList())).thenReturn(
                 toolCall("{\"radius_m\":50,\"diets\":[\"kosher\"],\"open_at\":\"2020-01-01T12:00\"}"),
                 answer("{\"picks\":[]}"));
@@ -165,14 +157,14 @@ class SearchServiceTest {
         SearchResult result = search("n'importe quoi");
 
         // no query: any restaurant; radius below 300 m: 300 m; unknown diet dropped; past moment: now
-        verify(google).searchText("restaurant", HERE, 300.0, List.of());
+        verify(source).search(new PlaceQuery("restaurant", HERE, 300.0, List.of()));
         assertThat(result.criteria().diets()).isEmpty();
         assertThat(result.criteria().moment()).isEqualTo("now");
     }
 
     @Test
     void aLargeRadiusIsCappedAndATravelTimeIsWalked() {
-        googleFinds(1);
+        sourceFinds(1);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\",\"radius_m\":99999}"),
                 answer("{\"picks\":[]}"), toolCall("{\"query\":\"b\",\"walking_minutes\":10}"),
                 answer("{\"picks\":[]}"));
@@ -180,13 +172,13 @@ class SearchServiceTest {
         search("a");
         search("b");
 
-        verify(google).searchText("a", HERE, 5000.0, List.of());
-        verify(google).searchText("b", HERE, 833.0, List.of());
+        verify(source).search(new PlaceQuery("a", HERE, 5000.0, List.of()));
+        verify(source).search(new PlaceQuery("b", HERE, 833.0, List.of()));
     }
 
     @Test
     void theModelReadsCompactCandidatesWithShortIds() {
-        googleFinds(2);
+        sourceFinds(2);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("{\"picks\":[]}"));
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<Object>> messages = ArgumentCaptor.forClass(List.class);
@@ -213,13 +205,13 @@ class SearchServiceTest {
 
     @Test
     void whenTheModelFailsTheRawSentenceIsSearchedInBackendOrder() {
-        googleFinds(2);
+        sourceFinds(2);
         when(llm.chat(anyList(), anyList()))
                 .thenThrow(new SearchException(SearchErrorCode.SERVICE_UNAVAILABLE, "down"));
 
         SearchResult result = search("ramen");
 
-        verify(google).searchText("ramen", HERE, 2500.0, List.of());
+        verify(source).search(new PlaceQuery("ramen", HERE, 2500.0, List.of()));
         assertThat(names(result)).containsExactly("Resto 1", "Resto 2");
     }
 
@@ -230,12 +222,12 @@ class SearchServiceTest {
 
         assertThatThrownBy(() -> search("blablabla")).isInstanceOfSatisfying(SearchException.class,
                 e -> assertThat(e.code()).isEqualTo(SearchErrorCode.NOT_UNDERSTOOD));
-        verify(google, never()).searchText(anyString(), any(), anyDouble(), anyList());
+        verify(source, never()).search(any());
     }
 
     @Test
-    void candidatesAreTheNearestFirstWhateverTheOrderOfGoogle() {
-        when(google.searchText(anyString(), any(), anyDouble(), anyList())).thenReturn(places(3).reversed());
+    void candidatesAreTheNearestFirstWhateverTheOrderOfTheSource() {
+        when(source.search(any())).thenReturn(places(3).reversed());
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("pas du JSON"));
 
         assertThat(names(search("pizza"))).containsExactly("Resto 1", "Resto 2", "Resto 3");
@@ -243,7 +235,7 @@ class SearchServiceTest {
 
     @Test
     void theModelIsAskedToRankAtLeastTheWholeDeck() {
-        googleFinds(2);
+        sourceFinds(2);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("{\"picks\":[]}"));
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<Object>> messages = ArgumentCaptor.forClass(List.class);
@@ -257,7 +249,7 @@ class SearchServiceTest {
 
     @Test
     void anUnreadableFinalAnswerKeepsTheBackendOrder() {
-        googleFinds(2);
+        sourceFinds(2);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("pas du JSON"));
 
         assertThat(names(search("pizza"))).containsExactly("Resto 1", "Resto 2");
@@ -265,47 +257,47 @@ class SearchServiceTest {
 
     @Test
     void aThirdSearchIsRefusedAndTheLastCandidatesAreUsed() {
-        googleFinds(1);
+        sourceFinds(1);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\"}"), toolCall("{\"query\":\"b\"}"),
                 toolCall("{\"query\":\"c\"}"));
 
         assertThat(names(search("a"))).containsExactly("Resto 1");
         verify(llm, times(3)).chat(anyList(), anyList());
-        verify(google, times(2)).searchText(anyString(), any(), anyDouble(), anyList());
-        verify(google, never()).searchText(eq("c"), any(), anyDouble(), anyList());
+        verify(source, times(2)).search(any());
+        verify(source, never()).search(argThat(query -> query.text().equals("c")));
     }
 
     /** PR #18 review: an empty second search must not discard the candidates of the first one. */
     @Test
     void anEmptySecondSearchKeepsTheCandidatesOfTheFirst() {
-        googleFinds(2);
-        when(google.searchText(eq("b"), any(), anyDouble(), anyList())).thenReturn(new ArrayList<>());
+        sourceFinds(2);
+        when(source.search(argThat(query -> query != null && query.text().equals("b")))).thenReturn(new ArrayList<>());
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\"}"), toolCall("{\"query\":\"b\"}"),
                 answer("{\"picks\":[{\"id\":\"r2\",\"reason\":\"ok\"}]}"));
 
         assertThat(names(search("a"))).containsExactly("Resto 2", "Resto 1");
     }
 
-    /** The tool price names come from the single Google price table. */
+    /** The tool price names come from the query vocabulary. */
     @Test
-    void everyGooglePriceLevelCanBeAskedByTheModel() {
-        googleFinds(1);
+    void everyPriceLevelCanBeAskedByTheModel() {
+        sourceFinds(1);
         when(llm.chat(anyList(), anyList())).thenReturn(
                 toolCall("{\"query\":\"a\",\"price_levels\":[\"moderate\",\"VERY_EXPENSIVE\"]}"),
                 answer("{\"picks\":[]}"));
 
         search("a");
 
-        verify(google).searchText("a", HERE, 2500.0, List.of("PRICE_LEVEL_MODERATE", "PRICE_LEVEL_VERY_EXPENSIVE"));
+        verify(source).search(new PlaceQuery("a", HERE, 2500.0, List.of("moderate", "very_expensive")));
     }
 
     /** PR #18 review: the number of candidates never caps a deck size above 20. */
     @Test
     void aDeckSizeAboveTwentyIsHonoured() {
-        service = new SearchService(llm, source(),
+        service = new SearchService(llm, source,
                 new RestaurantFilters(new CriteriaMatcher()), new DeckSelector(new ChainProperties(null, null)),
                 new MomentResolver(CLOCK), new SearchProperties(2.5, 25, 5), LIMITS, mapper, CLOCK);
-        googleFinds(25); // up to about 2.5 km away: searched within 5 km
+        sourceFinds(25); // up to about 2.5 km away: searched within 5 km
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\",\"radius_m\":5000}"),
                 answer("{\"picks\":[]}"));
 
@@ -315,7 +307,7 @@ class SearchServiceTest {
     /** FR-016: the INFO logs hold counts and durations, never the sentence, the criteria or the restaurants. */
     @Test
     void theInfoLogsHoldNoUserTextNorRestaurant() {
-        googleFinds(2);
+        sourceFinds(2);
         when(llm.chat(anyList(), anyList())).thenReturn(
                 toolCall("{\"query\":\"ramen secret\",\"diets\":[\"halal\"]}"), answer("{\"picks\":[]}"),
                 toolCall("{\"query\":\"ramen secret\"}"),
@@ -342,8 +334,8 @@ class SearchServiceTest {
     /** A source breaking the distinct non-null id contract must not fail the search. */
     @Test
     void duplicateOrMissingPlaceIdsAreDropped() {
-        PlaceSource source = query -> List.of(place("p1", "A"), place("p1", "B"), place(null, "C"));
-        service = new SearchService(llm, source, new RestaurantFilters(new CriteriaMatcher()),
+        PlaceSource duplicates = query -> List.of(place("p1", "A"), place("p1", "B"), place(null, "C"));
+        service = new SearchService(llm, duplicates, new RestaurantFilters(new CriteriaMatcher()),
                 new DeckSelector(new ChainProperties(null, null)), new MomentResolver(CLOCK),
                 new SearchProperties(2.5, DECK_SIZE, 5), LIMITS, mapper, CLOCK);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\"}"), answer("{\"picks\":[]}"));
@@ -352,14 +344,18 @@ class SearchServiceTest {
     }
 
     private static Place place(String id, String name) {
-        Restaurant restaurant = new Restaurant(name, HERE, 100, null, null, null, null, null, null, null, "1 rue X",
-                null, null, null, id, null, null, null);
+        return place(id, name, HERE, 100, "1 rue X");
+    }
+
+    private static Place place(String id, String name, Position location, int distance, String address) {
+        Restaurant restaurant = new Restaurant(name, location, distance, null, null, null, null, null, null, null,
+                address, null, null, null, id, null, null, null);
         return new Place(restaurant, true, false, null, 0, null);
     }
 
     @Test
     void noCandidateIsNoResult() {
-        when(google.searchText(anyString(), any(), anyDouble(), anyList())).thenReturn(new ArrayList<>());
+        when(source.search(any())).thenReturn(new ArrayList<>());
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("{\"picks\":[]}"));
 
         assertThatThrownBy(() -> search("pizza")).isInstanceOfSatisfying(SearchException.class,

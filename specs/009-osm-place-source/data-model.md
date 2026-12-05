@@ -12,15 +12,15 @@ Construit au chargement par `OsmRestaurantMapper`, sans `distanceMeters` ; `with
 
 | Champ | Source OSM | Règle |
 |---|---|---|
-| `name` | `name` | Obligatoire : un élément sans nom n'est pas chargé (FR-004). |
+| `name` | `name` | Obligatoire : un élément sans nom n'est pas chargé (FR-004). Coupé à 100 caractères. |
 | `location` | point, ou centre de la boîte englobante d'une surface | Coordonnée invalide : élément non chargé. |
 | `distanceMeters` | calculé | Distance haversine à la position GPS. |
-| `cuisine` | `cuisine` | Valeur brute (`pizza;italian`). |
+| `cuisine` | `cuisine` | Valeur brute (`pizza;italian`), coupée à 100 caractères. |
 | `diets` | `diet:<x>=yes` ou `only` | Ordre alphabétique (FR-011). |
 | `openingHours` | `opening_hours` | `OsmOpeningHours.parse` ; non lisible : absent (horaires inconnus). |
-| `address` | `addr:housenumber`, `addr:street`, `addr:postcode`, `addr:city` | Toujours rempli : parties présentes, sinon « lat, lon » à 5 décimales (FR-007, Q5). |
+| `address` | `addr:housenumber`, `addr:street`, `addr:postcode`, `addr:city`, chacun avec repli `contact:*` | Toujours rempli : parties présentes (numéro seulement avec la rue), sinon « lat, lon » à 5 décimales (FR-007, Q5). |
 | `phone` | `phone`, sinon `contact:phone` | |
-| `website` | `website`, sinon `contact:website` | |
+| `website` | `website`, sinon `contact:website` | Première valeur utilisable (règle `WebsiteAddress`). |
 | `placeId` | `@type` + `@id` | `node/123`, `way/456`, `relation/789` : unique, non nul. |
 | `attributions` | constante | `[{provider: "© OpenStreetMap contributors", providerUri: "https://www.openstreetmap.org/copyright"}]` |
 | `priceLevel`, `photoUrl`, `keywords`, `menu`, `signatureDish` | — | Absents (`signatureDish` et `reason` viennent du modèle). |
