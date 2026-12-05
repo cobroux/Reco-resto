@@ -68,6 +68,31 @@ It writes `restaurants.geojsonseq.gz` in the current directory (8 MB for France)
 - Filtering France takes about 1.5 min on an ARM64 Mac.
 - Test: `infra/osm/import.test.sh`.
 
+### Copy and update on the server
+
+The backend reads the file at startup (`OSM_DATA_FILE`, set in `docker-compose.yml`). It is mounted read-only from `osm/restaurants.geojsonseq.gz`, next to `docker-compose.yml`. It is not part of the images, and `deploy.yml` does not copy it: do it by hand, before the first deploy (`up` fails while the file is missing).
+
+From the machine that built the file (`<user>@<host>`: the server; there is none today):
+
+```
+ssh <user>@<host> 'mkdir -p ~/osm'
+scp restaurants.geojsonseq.gz <user>@<host>:osm/restaurants.geojsonseq.gz.tmp
+ssh <user>@<host> 'cd ~/osm && cp -p restaurants.geojsonseq.gz restaurants.geojsonseq.gz.previous 2>/dev/null; chmod 644 restaurants.geojsonseq.gz.tmp && mv restaurants.geojsonseq.gz.tmp restaurants.geojsonseq.gz'
+```
+
+First install: the next deploy starts the backend. Update: restart it, without rebuilding the image, then check the date in the logs:
+
+```
+IMAGE_PREFIX=ghcr.io/<owner>/reco-resto docker compose -f ~/docker-compose.yml restart backend
+IMAGE_PREFIX=ghcr.io/<owner>/reco-resto docker compose -f ~/docker-compose.yml logs backend | grep 'OpenStreetMap data of'
+```
+
+The last line gives the data date and the number of restaurants. The backend does not answer while it restarts (about 30 s locally). If it fails to start with a message naming `OSM_DATA_FILE`, put `restaurants.geojsonseq.gz.previous` back and restart.
+
+### Memory (SC-004)
+
+Measured on 2026-12-05 in Docker on an ARM64 Mac (not on a server), France file of 2026-12-03 (89 884 restaurants), `-Xmx384m`, after 10 searches of 2.5 km radius in large French cities: **323 MiB** (`docker stats --no-stream`; process peak 335 MiB), under the 600 MB limit. The language model was a local stub: its real answers are not part of this measure.
+
 ## Known limits
 
 - The DuckDNS name is hard-coded in `docker-compose.yml` (Caddy `--from`); changing the name means editing it there and in `deploy.yml` (smoke test).
