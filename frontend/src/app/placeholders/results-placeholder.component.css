@@ -244,6 +244,11 @@ h1 {
   padding: 0 6px 10px;
 }
 
+.nope-list app-data-attributions {
+  padding: 0 14px;
+  font-size: 12px;
+}
+
 .nope-row {
   display: flex;
   align-items: center;

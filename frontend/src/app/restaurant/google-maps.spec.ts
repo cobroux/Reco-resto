@@ -12,4 +12,16 @@ describe('googleMapsRouteUrl', () => {
       'https://www.google.com/maps/dir/?api=1&destination=Caf%C3%A9%20%26%20Co',
     );
   });
+
+  it.each([
+    ['48.87080, 2.33180', '48.87080%2C2.33180'],
+    ['-33.86880, -151.20930', '-33.86880%2C-151.20930'],
+  ])(
+    'targets the coordinates alone when the address is the fallback %s',
+    (address, destination) => {
+      expect(googleMapsRouteUrl({ name: 'Sans Adresse', address })).toBe(
+        `https://www.google.com/maps/dir/?api=1&destination=${destination}`,
+      );
+    },
+  );
 });

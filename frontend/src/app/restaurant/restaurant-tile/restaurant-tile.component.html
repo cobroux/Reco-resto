@@ -62,5 +62,6 @@
     @if (expanded()) {
       <app-restaurant-detail [item]="item()" />
     }
+    <app-data-attributions [providers]="item().restaurant.attributions" />
   </div>
 </article>

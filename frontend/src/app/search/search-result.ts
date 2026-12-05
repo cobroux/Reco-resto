@@ -49,7 +49,7 @@ export interface Restaurant {
   readonly photoAttributions?: readonly PhotoAttribution[];
   /** Spec 008: the photo on Google Maps. */
   readonly photoSourceUri?: string;
-  /** Spec 008: data providers to show with "Google Maps". */
+  /** Spec 008: data providers to mention with the restaurant. */
   readonly attributions?: readonly DataProvider[];
   readonly menu?: readonly MenuItem[];
   /** Why the model picked this restaurant (tool-calling search). */
@@ -70,10 +70,7 @@ export interface SearchResult {
 }
 
 export type SearchErrorCode =
-  | 'NOT_UNDERSTOOD'
-  | 'NO_RESULT'
-  | 'PLACE_REQUIRED'
-  | 'SERVICE_UNAVAILABLE';
+  'NOT_UNDERSTOOD' | 'NO_RESULT' | 'PLACE_REQUIRED' | 'SERVICE_UNAVAILABLE';
 
 /** A search that ended without result; `code` tells the screen which message to show. */
 export class SearchFailure extends Error {

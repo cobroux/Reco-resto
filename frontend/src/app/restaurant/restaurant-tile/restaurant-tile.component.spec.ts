@@ -29,6 +29,11 @@ class HostComponent {
   toggles = 0;
 }
 
+const OSM = {
+  provider: '© OpenStreetMap contributors',
+  providerUri: 'https://www.openstreetmap.org/copyright',
+};
+
 vi.mock('maplibre-gl', async () => (await import('../../map/maplibre-gl.mock')).maplibreMock);
 
 describe('RestaurantTileComponent', () => {
@@ -88,6 +93,24 @@ describe('RestaurantTileComponent', () => {
     });
     expect(root.querySelector('img.photo')).not.toBeNull();
     expect(root.querySelector('[data-testid="top-map"]')).toBeNull();
+  });
+
+  it.each([
+    ['map', { photoUrl: undefined, location: { latitude: 48.85, longitude: 2.35 } }],
+    ['photo', { photoUrl: 'https://x/p.jpg' }],
+  ])('shows the linked OSM mention with the %s, detail closed or open', (_, extra) => {
+    const { fixture, root, host } = setup({
+      ...STUB_RESTAURANTS[0],
+      ...extra,
+      attributions: [OSM],
+    });
+    for (const expanded of [false, true]) {
+      host.expanded.set(expanded);
+      fixture.detectChanges();
+      const link = root.querySelector('[data-testid="data-providers"] a');
+      expect(link?.textContent?.trim()).toBe(OSM.provider);
+      expect(link?.getAttribute('href')).toBe(OSM.providerUri);
+    }
   });
 
   it('reads the suggestion badge, then "On y va" once decided', () => {

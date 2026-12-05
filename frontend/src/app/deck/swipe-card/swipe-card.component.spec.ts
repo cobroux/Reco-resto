@@ -24,6 +24,11 @@ const FULL: Restaurant = {
   dish: { name: 'Curry vert au tofu' },
 };
 
+const OSM = {
+  provider: '© OpenStreetMap contributors',
+  providerUri: 'https://www.openstreetmap.org/copyright',
+};
+
 const BARE: Restaurant = {
   id: 'r2',
   name: 'Le Petit Potager',
@@ -119,7 +124,9 @@ describe('SwipeCardComponent', () => {
     it('shows the reason of the model with a sparkle when there is one', async () => {
       await create({ ...BARE, reason: 'Burger maison réputé' });
 
-      expect(root.querySelector('[data-testid="reason"]')?.textContent?.trim()).toBe('✨ Burger maison réputé');
+      expect(root.querySelector('[data-testid="reason"]')?.textContent?.trim()).toBe(
+        '✨ Burger maison réputé',
+      );
     });
 
     it('shows no reason line without a reason', async () => {
@@ -200,23 +207,29 @@ describe('SwipeCardComponent', () => {
     });
   });
 
-  describe('Google Maps attribution (spec 008, FR-014, T40, T41, SC-007)', () => {
-    const attribution = () => root.querySelector('.hero [data-testid="google-attribution"]');
+  describe('data attribution (spec 009, FR-013; photo authors of spec 008)', () => {
+    const attribution = () => root.querySelector('.hero [data-testid="attribution"]');
+    const osmLink = (scope: string) =>
+      root.querySelector(`${scope} [data-testid="data-providers"] a`) as HTMLAnchorElement | null;
 
-    it('shows the untranslated "Google Maps" text on the photo area', async () => {
-      await create(FULL);
+    it('shows the linked OSM mention on the front and on the back, without "Google Maps"', async () => {
+      await create({ ...BARE, attributions: [OSM] });
 
-      const label = root.querySelector('.hero [data-testid="google-maps"]');
-      expect(label?.textContent?.trim()).toBe(DECK_TEXTS.googleMaps);
-      expect(DECK_TEXTS.googleMaps).toBe('Google Maps');
-      expect(label?.getAttribute('translate')).toBe('no');
+      for (const side of ['.hero', '[data-testid="back"]']) {
+        expect(osmLink(side)?.textContent?.trim()).toBe(OSM.provider);
+        expect(osmLink(side)?.getAttribute('href')).toBe(OSM.providerUri);
+        expect(text()).not.toContain('Google Maps');
+        (root.querySelector('.flip-btn') as HTMLButtonElement).click();
+        await fixture.whenStable();
+      }
     });
 
-    it('shows it on a card with the tablecloth too', async () => {
+    it('invents no rating, price or mention', async () => {
       await create(BARE);
 
-      expect(root.querySelector('[data-testid="tablecloth"]')).not.toBeNull();
-      expect(attribution()?.textContent).toContain('Google Maps');
+      expect(root.querySelector('.rating, .chip.price')).toBeNull();
+      expect(text()).not.toMatch(/Google Maps|★|€/);
+      expect(attribution()).toBeNull();
     });
 
     it('shows the photo author(s) under it, linked to their page (T41)', async () => {
@@ -230,9 +243,6 @@ describe('SwipeCardComponent', () => {
 
       const authors = root.querySelector('[data-testid="photo-authors"]') as HTMLElement;
       expect(authors).not.toBeNull();
-      expect(
-        root.querySelector('[data-testid="google-maps"]')?.compareDocumentPosition(authors),
-      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       const link = authors.querySelector('a') as HTMLAnchorElement;
       expect(link.textContent?.trim()).toBe('Jane Doe');
       expect(link.getAttribute('href')).toBe('https://maps.google.com/contrib/1');
@@ -259,17 +269,6 @@ describe('SwipeCardComponent', () => {
       await create(FULL);
 
       expect(root.querySelector('[data-testid="photo-authors"]')).toBeNull();
-    });
-
-    it('shows the data providers with "Google Maps"', async () => {
-      await create({
-        ...FULL,
-        attributions: [{ provider: 'Some Provider', providerUri: 'https://provider.example' }],
-      });
-
-      const providers = attribution()?.querySelector('[data-testid="data-providers"]');
-      expect(providers?.textContent).toContain('Some Provider');
-      expect(providers?.querySelector('a')?.getAttribute('href')).toBe('https://provider.example');
     });
   });
 
@@ -348,7 +347,7 @@ describe('SwipeCardComponent', () => {
       expect(link()!.getAttribute('aria-label')).toBe(DECK_TEXTS.website);
       expect(DECK_TEXTS.website).toBe('Site du restaurant');
       expect(link()!.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-      expect(link()!.closest('[data-testid="google-attribution"]')).toBeNull();
+      expect(link()!.closest('[data-testid="attribution"]')).toBeNull();
     });
 
     it('shows no link without website (T14)', async () => {

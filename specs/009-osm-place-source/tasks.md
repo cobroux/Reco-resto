@@ -68,19 +68,19 @@
 
 ### Tests
 
-- [ ] T025 [P] [US2] `app/deck/swipe-card/swipe-card.component.spec.ts` : mention et lien OSM sur le recto et le verso, pas de « Google Maps », ni note ni prix inventés
-- [ ] T026 [P] [US2] `app/restaurant/restaurant-tile/restaurant-tile.component.spec.ts` : mention et lien sur la tuile, avec carte, photo et détail ouvert
-- [ ] T027 [P] [US2] `app/placeholders/route-placeholder.component.spec.ts` : mention et lien
-- [ ] T028 [P] [US2] `app/restaurant/google-maps.spec.ts` : `destination=lat,lon` si l'adresse est le repli à 5 décimales (négatifs compris), sinon « nom, adresse » (Q3)
-- [ ] T029 [P] [US2] Vérifier par un test, à côté du déclencheur existant de la spec 007, qu'un restaurant avec `website` et sans `photoUrl` demande l'enrichissement ; l'ajouter s'il manque (il peut passer d'emblée)
+- [x] T025 [P] [US2] `app/deck/swipe-card/swipe-card.component.spec.ts` : mention et lien OSM sur le recto et le verso, pas de « Google Maps », ni note ni prix inventés
+- [x] T026 [P] [US2] `app/restaurant/restaurant-tile/restaurant-tile.component.spec.ts` : mention et lien sur la tuile, avec carte, photo et détail ouvert
+- [x] T027 [P] [US2] `app/placeholders/route-placeholder.component.spec.ts` : mention et lien
+- [x] T028 [P] [US2] `app/restaurant/google-maps.spec.ts` : `destination=lat,lon` si l'adresse est le repli à 5 décimales (négatifs compris), sinon « nom, adresse » (Q3)
+- [x] T029 [P] [US2] Vérifier par un test, à côté du déclencheur existant de la spec 007, qu'un restaurant avec `website` et sans `photoUrl` demande l'enrichissement ; l'ajouter s'il manque (il peut passer d'emblée)
 
 ### Implémentation
 
-- [ ] T030 [US2] `app/deck/swipe-card/swipe-card.component.{html,css,ts}` et `app/deck/deck.texts.ts` : retirer `googleMaps`, mention `attributions` sur le recto et le verso (FR-013), sans dupliquer le gabarit
-- [ ] T031 [P] [US2] Mention `attributions` dans `app/restaurant/restaurant-tile/` (couvre choix et résultats, carte comprise)
-- [ ] T032 [P] [US2] Mention dans `app/placeholders/route-placeholder.component.ts`
-- [ ] T033 [P] [US2] Repli sur coordonnées dans `app/restaurant/google-maps.ts`
-- [ ] T034 [US2] `npm --prefix frontend test -- --watch=false` et `npm --prefix frontend run build` ; vérifier la forme de la mention sur openstreetmap.org/copyright
+- [x] T030 [US2] `app/deck/swipe-card/swipe-card.component.{html,css,ts}` et `app/deck/deck.texts.ts` : retirer `googleMaps`, mention `attributions` sur le recto et le verso (FR-013), sans dupliquer le gabarit
+- [x] T031 [P] [US2] Mention `attributions` dans `app/restaurant/restaurant-tile/` (couvre choix et résultats, carte comprise)
+- [x] T032 [P] [US2] Mention dans `app/placeholders/route-placeholder.component.ts`
+- [x] T033 [P] [US2] Repli sur coordonnées dans `app/restaurant/google-maps.ts`
+- [x] T034 [US2] `npm --prefix frontend test -- --watch=false` et `npm --prefix frontend run build` ; vérifier la forme de la mention sur openstreetmap.org/copyright
 
 ## Phase 6 : #16, déploiement (US4)
 

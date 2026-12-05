@@ -40,7 +40,9 @@ describe('ResultsPlaceholderComponent (results screen, mockup "Web 2c · Résult
     await fixture.whenStable();
   }
 
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([]), provideNoWalkingRoute()] }));
+  beforeEach(() =>
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideNoWalkingRoute()] }),
+  );
 
   it('moves the focus to the title after a choice, whose button disappears (WCAG 2.4.3)', async () => {
     await open([[first.id, 'liked']]);
@@ -49,6 +51,29 @@ describe('ResultsPlaceholderComponent (results screen, mockup "Web 2c · Résult
 
     expect(document.activeElement).toBe(q('h1'));
     root.remove();
+  });
+
+  it('shows the linked OSM mention once, with a tile or with the "Pas miam" list alone (spec 009, FR-013)', async () => {
+    const osm = {
+      provider: '© OpenStreetMap contributors',
+      providerUri: 'https://www.openstreetmap.org/copyright',
+    };
+    const withOsm = STUB_RESTAURANTS.map((r) => ({ ...r, attributions: [osm] }));
+    for (const kind of ['disliked', 'liked'] as const) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideRouter([]), provideNoWalkingRoute()] });
+      TestBed.inject(SearchResultStore).set(STUB_DECK_INPUT);
+      TestBed.inject(SessionReactionsService).set(withOsm, [
+        { restaurantId: first.id, kind },
+        { restaurantId: second.id, kind: 'disliked' },
+      ]);
+      fixture = TestBed.createComponent(ResultsPlaceholderComponent);
+      root = fixture.nativeElement as HTMLElement;
+      await fixture.whenStable();
+
+      const links = qa('[data-testid="data-providers"] a');
+      expect(links.map((a) => a.getAttribute('href'))).toEqual([osm.providerUri]);
+    }
   });
 
   describe('header', () => {
