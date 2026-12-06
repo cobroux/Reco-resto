@@ -166,13 +166,13 @@
         }
       </ul>
       <div class="tiles">
-        <p class="tile open">
-          @if (closingTime(); as time) {
+        @if (closingTime(); as time) {
+          <p class="tile open">
             <span class="tile-label">{{ texts.open }}</span>&ngsp;<span class="open-time">{{
               texts.until(time)
             }}</span>
-          }
-        </p>
+          </p>
+        }
         @if (restaurant().dish; as dish) {
           <p class="tile taste">
             <span class="tile-label">{{ texts.toTaste }}</span>
