@@ -198,6 +198,7 @@ describe('SwipeCardComponent', () => {
       await create({ ...BARE, weeklyHours: [[], [], [], [], [], [], []] });
 
       expect(text()).not.toContain(DECK_TEXTS.openUntil(''));
+      expect(root.querySelector('.tile.open')).toBeNull();
     });
 
     it('shows no price chip without price level (T24)', async () => {
