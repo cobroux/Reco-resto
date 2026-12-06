@@ -234,6 +234,23 @@ class SearchServiceTest {
     }
 
     @Test
+    void thePromptAndTheToolSchemaTellTheModelToFillCuisinesAndToQuoteOnlyCandidateFacts() {
+        sourceFinds(2);
+        when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("{\"picks\":[]}"));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Object>> messages = ArgumentCaptor.forClass(List.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Object>> tools = ArgumentCaptor.forClass(List.class);
+
+        search("une pizza");
+
+        verify(llm, times(2)).chat(messages.capture(), tools.capture());
+        assertThat(((Map<?, ?>) messages.getValue().getFirst()).get("content").toString())
+                .contains("MUST contain it", "never leave cuisines empty", "facts present in the candidate data");
+        assertThat(tools.getValue().toString()).contains("MUST contain it");
+    }
+
+    @Test
     void theModelIsAskedToRankAtLeastTheWholeDeck() {
         sourceFinds(2);
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("{\"picks\":[]}"));

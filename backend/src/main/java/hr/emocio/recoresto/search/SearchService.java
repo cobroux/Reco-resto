@@ -68,7 +68,9 @@ public class SearchService {
             - query: a short French text of what to eat, with the user's words (dish, cuisine, style, restaurant name),
               for example "pizza napolitaine", "ramen", "restaurant gastronomique"; "restaurant" when the sentence says
               nothing about food. Never put a place, a price, a moment or a distance in the query.
-            - cuisines: only when the sentence names a cuisine or a dish, chosen from the list of the tool.
+            - cuisines: only when the sentence names a cuisine or a dish, chosen from the list of the tool. When the
+              sentence names a cuisine or a dish of that list (une pizza -> pizza), cuisines MUST contain it:
+              never leave cuisines empty and only put the word in the query, or restaurants of other cuisines come back.
             - open_at: "now", or the local date-time of the moment named (ce midi = 12:30, ce soir = 20:00, demain
               midi = tomorrow 12:30), never in the past.
             - radius_m only when a distance is given; walking_minutes only when a travel time is given.
@@ -81,6 +83,8 @@ public class SearchService {
               Only ids given by the tool. Leave out only a candidate that clearly does not match the sentence.
             - reason: one catchy French hook (at most 12 words) that makes the user want to go, for every pick, even
               when the sentence says nothing about food. Base it only on the data given by the tool: invent nothing.
+              Quote only facts present in the candidate data (name, cuisine, distance, diets); never claim a dish,
+              an atmosphere or a feature that the data does not show.
             - dish: the name of one dish to try at this place (at most 5 words, in French), typical of its cuisine
               and matching the request when it names a dish or a food.
             - reason and dish are shown to the user: always write them in French, never in English, even when the
@@ -130,7 +134,11 @@ public class SearchService {
                         "properties", Map.of(
                                 "query", Map.of("type", "string",
                                         "description", "Short French text of what to eat, or \"restaurant\""),
-                                "cuisines", Map.of("type", "array", "items", Map.of("type", "string", "enum",
+                                "cuisines", Map.of("type", "array",
+                                        "description", "Cuisines asked for. When the sentence names a cuisine or "
+                                                + "a dish of this list, it MUST contain it; leave empty only "
+                                                + "when no cuisine is named.",
+                                        "items", Map.of("type", "string", "enum",
                                         cuisines)),
                                 "open_at", Map.of("type", "string",
                                         "description", "\"now\" or a local date-time such as 2026-11-28T12:30"),
