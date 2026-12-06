@@ -4,9 +4,13 @@ import hr.emocio.recoresto.search.api.Position;
 import hr.emocio.recoresto.search.config.CardEnrichmentProperties;
 import hr.emocio.recoresto.search.enrichment.WebsiteAddress;
 import hr.emocio.recoresto.search.restaurant.DataProvider;
+import hr.emocio.recoresto.search.restaurant.OpeningPeriod;
 import hr.emocio.recoresto.search.restaurant.Restaurant;
+import java.time.DayOfWeek;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -51,9 +55,47 @@ class OsmRestaurantMapper {
         List<String> diets = diets(tags);
         return Optional.of(new Restaurant(name, location, null, cut(text(tags.path("cuisine"))),
                 diets.isEmpty() ? null : diets, null, null,
-                OsmOpeningHours.parse(text(tags.path("opening_hours"))), null, null, address(tags, location),
+                openingHours(tags), photo(tags), null, address(tags, location),
                 firstText(tags, "phone", "contact:phone"), null, website, type + "/" + id.asLong(),
                 ATTRIBUTIONS));
+    }
+
+    /** The OSM hours, else the ones read once on the restaurant website ({@code reco:opening_hours}, see the data enrichment). */
+    private static Map<String, List<OpeningPeriod>> openingHours(JsonNode tags) {
+        Map<String, List<OpeningPeriod>> osm = OsmOpeningHours.parse(text(tags.path("opening_hours")));
+        if (osm != null) {
+            return osm;
+        }
+        Map<String, List<OpeningPeriod>> week = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonNode> day : tags.path("reco:opening_hours").properties()) {
+            List<OpeningPeriod> periods = new ArrayList<>();
+            for (JsonNode period : day.getValue()) {
+                String opens = text(period.path("opens"));
+                String closes = text(period.path("closes"));
+                if (opens != null && closes != null) {
+                    periods.add(new OpeningPeriod(opens, closes));
+                }
+            }
+            if (isDay(day.getKey()) && !periods.isEmpty()) {
+                week.put(day.getKey(), periods);
+            }
+        }
+        return week.isEmpty() ? null : week;
+    }
+
+    private static boolean isDay(String name) {
+        try {
+            DayOfWeek.valueOf(name);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /** The photo address read once on the restaurant website ({@code reco:photo}); http or https only. */
+    private static String photo(JsonNode tags) {
+        String photo = text(tags.path("reco:photo"));
+        return photo != null && photo.matches("(?i)https?://\\S+") ? photo : null;
     }
 
     /** The point, or the center of the bounding box of a surface; null when missing or not a valid coordinate. */

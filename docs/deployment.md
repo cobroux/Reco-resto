@@ -67,6 +67,18 @@ It writes `restaurants.geojsonseq.gz` in the current directory (8 MB for France)
 - Filtering France takes about 1.5 min on an ARM64 Mac.
 - Test: `infra/osm/import.test.sh`.
 
+### Photos and hours from the restaurant websites (optional)
+
+OpenStreetMap has few photos and hours. A one-off pass reads each restaurant website once (same code as the live card enrichment, `robots.txt` honoured, one page per second per site, only the photo address is kept) and writes `reco:photo` and `reco:opening_hours` next to the OSM tags. On the developer machine, never on the server, after each import:
+
+```
+cd backend
+OSM_DATA_FILE=<in.gz> LLM_API_KEY=unused mvn spring-boot:run -Dspring-boot.run.profiles=enrich-data \
+  -Dspring-boot.run.arguments="--input=<in.gz> --output=<out.gz> [--limit=500]"
+```
+
+Sample of 500 websites: 25 s, 336 with a photo, 59 with hours, 10 refused by `robots.txt`. The backend reads the two properties when present: the OSM hours win over the website ones. Copy `<out.gz>` to the server as `restaurants.geojsonseq.gz` (next section).
+
 ### Copy and update on the server
 
 The backend reads the file at startup (`OSM_DATA_FILE`, set in `docker-compose.yml`). It is mounted read-only from `osm/restaurants.geojsonseq.gz`, next to `docker-compose.yml`. It is not part of the images, and `deploy.yml` does not copy it: do it by hand, before the first deploy (`up` fails while the file is missing).
