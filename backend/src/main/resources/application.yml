@@ -16,6 +16,60 @@ search:
     # Model requests of one search, and searches the model may run.
     max-rounds: 3
     max-tool-calls: 2
+    # Spec 009 FR-012: closed list of OSM cuisine values the model may ask for (developer, 2026-12-04).
+    cuisines:
+      - french
+      - pizza
+      - italian
+      - asian
+      - japanese
+      - crepe
+      - burger
+      - chinese
+      - indian
+      - seafood
+      - sushi
+      - steak_house
+      - vietnamese
+      - thai
+      - kebab
+      - lebanese
+      - sandwich
+      - fish
+      - mediterranean
+      - turkish
+      - american
+      - salad
+      - african
+      - korean
+      - tapas
+      - pasta
+      - moroccan
+      - portuguese
+      - brasserie
+      - mexican
+    # French words added to the English value, each matched at the start of a word of a name (developer, 2026-12-06).
+    cuisine-words:
+      french: [francais]
+      pizza: [pizz]
+      italian: [italien, trattoria]
+      asian: [asiatique]
+      japanese: [japon]
+      chinese: [chinois]
+      indian: [indien]
+      seafood: [fruits de mer]
+      steak_house: [steakhouse]
+      vietnamese: [vietnam]
+      lebanese: [liban]
+      fish: [poisson]
+      mediterranean: [mediterran]
+      turkish: [turc]
+      american: [americain]
+      african: [africain]
+      korean: [coreen]
+      moroccan: [maroc]
+      portuguese: [portugais]
+      mexican: [mexic]
   # Spec 008, amendment "chains" (product owner, 2026-11-26): the deck (not the zone list) keeps at most one
   # restaurant per chain, the nearest one. Two restaurants are the same chain when they share the website host, the
   # normalized name, or a known chain name below.

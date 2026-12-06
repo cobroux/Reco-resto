@@ -2,6 +2,7 @@ package hr.emocio.recoresto.search.osm;
 
 import hr.emocio.recoresto.search.api.Position;
 import hr.emocio.recoresto.search.config.OsmProperties;
+import hr.emocio.recoresto.search.config.ToolSearchProperties;
 import hr.emocio.recoresto.search.restaurant.Place;
 import hr.emocio.recoresto.search.restaurant.PlaceQuery;
 import hr.emocio.recoresto.search.restaurant.PlaceSource;
@@ -12,9 +13,17 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,17 +41,28 @@ public class OsmPlaceSource implements PlaceSource {
 
     private static final Logger LOG = LoggerFactory.getLogger(OsmPlaceSource.class);
 
-    private final List<Restaurant> restaurants;
+    private static final Pattern MARKS = Pattern.compile("\\p{M}+");
+    private static final Pattern NOT_ALPHANUMERIC = Pattern.compile("[^\\p{L}\\p{N}]+");
+    private static final int MIN_WORD_LENGTH = 4;
 
-    OsmPlaceSource(OsmProperties properties, OsmRestaurantMapper mapper, JsonMapper json) {
+    private final List<Restaurant> restaurants;
+    private final Map<String, List<String>> cuisineWords;
+
+    OsmPlaceSource(OsmProperties properties, ToolSearchProperties tool, OsmRestaurantMapper mapper, JsonMapper json) {
+        this.cuisineWords = tool.cuisineWords();
         this.restaurants = load(properties.dataFile(), mapper, json);
     }
 
-    /** The restaurants within the radius, nearest first. */
+    /**
+     * The restaurants within the radius serving one of the cuisines (tag or name), those whose name holds a word of
+     * the query first, then nearest first.
+     */
     @Override
     public List<Place> search(PlaceQuery query) {
         Position center = query.center();
         Position.Box box = center.boundingBox(query.radiusMeters());
+        List<String> words = Arrays.stream(words(query.text()).split(" "))
+                .filter(word -> word.length() >= MIN_WORD_LENGTH && !word.equals("restaurant")).toList();
         List<Restaurant> found = new ArrayList<>();
         for (Restaurant restaurant : restaurants) {
             Position location = restaurant.location();
@@ -51,12 +71,47 @@ public class OsmPlaceSource implements PlaceSource {
                 continue;
             }
             double distance = center.distanceMetersTo(location);
-            if (distance <= query.radiusMeters()) {
+            if (distance <= query.radiusMeters() && serves(restaurant, query.cuisines())) {
                 found.add(restaurant.withLocation(location, (int) Math.round(distance)));
             }
         }
-        return found.stream().sorted(Comparator.comparing(Restaurant::distanceMeters))
+        // Normalizing a name is costly: matched once per restaurant, not at each comparison.
+        Map<Restaurant, Boolean> named = new IdentityHashMap<>();
+        found.forEach(restaurant -> named.put(restaurant, nameHolds(restaurant, words)));
+        Comparator<Restaurant> namedFirst = Comparator.comparing(restaurant -> !named.get(restaurant));
+        return found.stream().sorted(namedFirst.thenComparing(Restaurant::distanceMeters))
                 .map(restaurant -> new Place(restaurant, true, false, null, 0, null)).toList();
+    }
+
+    /** Any cuisine when none is asked; else the tag lists one of them, or the name starts a word with one of its terms. */
+    private boolean serves(Restaurant restaurant, List<String> cuisines) {
+        if (cuisines.isEmpty()) {
+            return true;
+        }
+        if (restaurant.cuisine() != null && Arrays.stream(restaurant.cuisine().split(";"))
+                .anyMatch(value -> cuisines.contains(value.trim().toLowerCase(Locale.ROOT)))) {
+            return true;
+        }
+        // "steak_house" is looked for as the whole expression "steak house"
+        return nameHolds(restaurant, cuisines.stream()
+                .flatMap(cuisine -> Stream.concat(Stream.of(cuisine), cuisineWords.getOrDefault(cuisine, List.of()).stream()))
+                .map(OsmPlaceSource::words).toList());
+    }
+
+    /** Whether a word of the name starts with one of the terms (already in the form of {@link #words}). */
+    private static boolean nameHolds(Restaurant restaurant, List<String> terms) {
+        if (terms.isEmpty()) {
+            return false;
+        }
+        String name = " " + words(restaurant.name()) + " ";
+        return terms.stream().anyMatch(term -> name.contains(" " + term));
+    }
+
+    /** Lower case, accents removed, every other character than a letter or a digit read as a space. */
+    private static String words(String text) {
+        String plain = MARKS.matcher(Normalizer.normalize(text, Normalizer.Form.NFD)).replaceAll("")
+                .toLowerCase(Locale.ROOT);
+        return NOT_ALPHANUMERIC.matcher(plain).replaceAll(" ").trim();
     }
 
     private static List<Restaurant> load(String file, OsmRestaurantMapper mapper, JsonMapper json) {

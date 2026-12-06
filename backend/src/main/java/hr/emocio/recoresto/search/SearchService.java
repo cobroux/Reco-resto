@@ -21,7 +21,7 @@ import java.time.Clock;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -66,17 +66,16 @@ public class SearchService {
             The system already knows the user's position: never ask for a place and never search for one.
 
             Step 1. Call the tool search_restaurants once with what the sentence asks for:
-            - query: a short French text of what to eat, with the user's words (dish, cuisine, style), for example
-              "pizza napolitaine", "ramen", "restaurant gastronomique"; "restaurant" when the sentence says nothing
-              about food. Never put a place, a price, a moment or a distance in the query.
-            - price_levels: only when the sentence talks about budget ("pas cher", "petit budget" = inexpensive;
-              "moyen" = inexpensive and moderate; "chic", "gastronomique" = expensive and very_expensive).
+            - query: a short French text of what to eat, with the user's words (dish, cuisine, style, restaurant name),
+              for example "pizza napolitaine", "ramen", "restaurant gastronomique"; "restaurant" when the sentence says
+              nothing about food. Never put a place, a price, a moment or a distance in the query.
+            - cuisines: only when the sentence names a cuisine or a dish, chosen from the list of the tool.
             - open_at: "now", or the local date-time of the moment named (ce midi = 12:30, ce soir = 20:00, demain
               midi = tomorrow 12:30), never in the past.
             - radius_m only when a distance is given; walking_minutes only when a travel time is given.
             - diets: only the diets the user requires.
-            Step 2. If the tool finds no candidate, you may call it ONE more time with a broader search (simpler query,
-            no price, larger radius).
+            Step 2. If the tool finds no candidate, you may call it ONE more time with a broader search (fewer cuisines
+            or larger radius).
             Step 3. Answer with one JSON object only, no other text:
             {"picks":[{"id":"r3","reason":"...","dish":"..."}]}
             - Rank at least %d candidates (all of them when there are fewer), the best match for the sentence first.
@@ -88,34 +87,15 @@ public class SearchService {
             - reason and dish are shown to the user: always write them in French, never in English, even when the
               sentence says nothing about food.""";
 
-    private static final List<Object> TOOLS = List.of(Map.of("type", "function", "function", Map.of(
-            "name", TOOL_NAME,
-            "description", "Searches restaurants around the user's position that are open at the given moment. "
-                    + "Returns candidates with an id, name, cuisine, price, rating, distance and summary.",
-            "parameters", Map.of(
-                    "type", "object",
-                    "properties", Map.of(
-                            "query", Map.of("type", "string",
-                                    "description", "Short French text of what to eat, or \"restaurant\""),
-                            "price_levels", Map.of("type", "array", "items", Map.of("type", "string", "enum",
-                                    sorted(PlaceQuery.PRICE_LEVELS))),
-                            "open_at", Map.of("type", "string",
-                                    "description", "\"now\" or a local date-time such as 2026-11-28T12:30"),
-                            "radius_m", Map.of("type", "integer", "description", "Search radius in meters"),
-                            "walking_minutes", Map.of("type", "integer", "description", "Travel time on foot"),
-                            "diets", Map.of("type", "array", "items", Map.of("type", "string", "enum",
-                                    sorted(PlaceQuery.DIETS)))),
-                    "required", List.of("query")))));
-
     /** One pick of the model: the candidate index, then its reason and dish, {@code null} when not given. */
     private record Pick(int index, String reason, String dish) {
     }
 
     /** One run of the tool: what was searched, and the candidates in backend order. */
-    private record ToolRun(SearchCriteria criteria, List<Restaurant> candidates, List<Restaurant> zone,
-            Map<String, Place> placesById) {
+    private record ToolRun(SearchCriteria criteria, List<Restaurant> candidates, List<Restaurant> zone) {
     }
 
+    private final List<Object> tools;
     private final LlmChatClient llm;
     private final PlaceSource source;
     private final RestaurantFilters filters;
@@ -138,6 +118,28 @@ public class SearchService {
         this.limits = limits;
         this.mapper = mapper;
         this.clock = clock;
+        this.tools = tools(limits.cuisines());
+    }
+
+    private static List<Object> tools(List<String> cuisines) {
+        return List.of(Map.of("type", "function", "function", Map.of(
+                "name", TOOL_NAME,
+                "description", "Searches restaurants around the user's position that are open at the given moment. "
+                        + "Returns candidates with an id, name, cuisine, distance and diets.",
+                "parameters", Map.of(
+                        "type", "object",
+                        "properties", Map.of(
+                                "query", Map.of("type", "string",
+                                        "description", "Short French text of what to eat, or \"restaurant\""),
+                                "cuisines", Map.of("type", "array", "items", Map.of("type", "string", "enum",
+                                        cuisines)),
+                                "open_at", Map.of("type", "string",
+                                        "description", "\"now\" or a local date-time such as 2026-11-28T12:30"),
+                                "radius_m", Map.of("type", "integer", "description", "Search radius in meters"),
+                                "walking_minutes", Map.of("type", "integer", "description", "Travel time on foot"),
+                                "diets", Map.of("type", "array", "items", Map.of("type", "string", "enum",
+                                        PlaceQuery.DIETS.stream().sorted().toList()))),
+                        "required", List.of("query")))));
     }
 
     public SearchResult search(SearchRequest request, boolean includeZone) {
@@ -157,7 +159,7 @@ public class SearchService {
             long roundStart = System.nanoTime();
             JsonNode message;
             try {
-                message = llm.chat(messages, TOOLS);
+                message = llm.chat(messages, tools);
             } catch (SearchException e) {
                 log.warn("Agent round {} failed, falling back to the backend", round);
                 break;
@@ -218,21 +220,9 @@ public class SearchService {
         String query = text(args.path("query"));
         query = query == null ? "restaurant" : query.substring(0, Math.min(query.length(), limits.maxQueryLength()));
 
-        List<String> prices = new ArrayList<>();
-        args.path("price_levels").forEach(level -> {
-            String value = level.asString().toLowerCase(Locale.ROOT);
-            if (PlaceQuery.PRICE_LEVELS.contains(value) && !prices.contains(value)) {
-                prices.add(value);
-            }
-        });
+        List<String> cuisines = known(args.path("cuisines"), limits.cuisines());
 
-        List<String> diets = new ArrayList<>();
-        args.path("diets").forEach(diet -> {
-            String value = diet.asString().toLowerCase(Locale.ROOT);
-            if (PlaceQuery.DIETS.contains(value) && !diets.contains(value)) {
-                diets.add(value);
-            }
-        });
+        List<String> diets = known(args.path("diets"), PlaceQuery.DIETS);
 
         double radius = properties.defaultRadiusKm() * 1000;
         if (args.path("radius_m").isNumber()) {
@@ -255,7 +245,7 @@ public class SearchService {
         SearchCriteria criteria = new SearchCriteria(query, diets, openAt == null ? "now" : openAt,
                 (int) Math.round(radius));
 
-        List<Place> found = source.search(new PlaceQuery(query, position, radius, prices));
+        List<Place> found = source.search(new PlaceQuery(query, position, radius, cuisines));
         Map<String, Place> placesById = new LinkedHashMap<>();
         for (Place place : found) {
             String id = place.restaurant().placeId();
@@ -263,15 +253,14 @@ public class SearchService {
                 placesById.putIfAbsent(id, place);
             }
         }
-        // Nearest first: Google orders by relevance, and the deck and the model see only the first candidates.
-        List<Restaurant> kept = filters.apply(List.copyOf(placesById.values()), criteria, radius, moment).stream()
-                .sorted(Comparator.comparing(Restaurant::distanceMeters)).toList();
+        // The order of the source is kept: the deck and the model see only the first candidates.
+        List<Restaurant> kept = filters.apply(List.copyOf(placesById.values()), criteria, radius, moment);
         DeckSelector.Selection selection = deckSelector.select(List.of(kept),
                 Math.max(limits.maxCandidates(), properties.deckSize()));
-        log.info("Agent tool: query of {} chars, prices {}, {} diets, radius {} m, moment {} -> source {}, kept {}, "
-                + "candidates {} in {} ms", query.length(), prices, diets.size(), Math.round(radius), moment,
+        log.info("Agent tool: query of {} chars, cuisines {}, {} diets, radius {} m, moment {} -> source {}, kept {}, "
+                + "candidates {} in {} ms", query.length(), cuisines, diets.size(), Math.round(radius), moment,
                 found.size(), kept.size(), selection.deck().size(), millis(start));
-        return new ToolRun(criteria, selection.deck(), selection.zone(), placesById);
+        return new ToolRun(criteria, selection.deck(), selection.zone());
     }
 
     /** The compact candidates the model reads: short ids, no address, no photo, no hours. */
@@ -279,19 +268,12 @@ public class SearchService {
         List<Map<String, Object>> candidates = new ArrayList<>();
         for (int i = 0; i < run.candidates().size(); i++) {
             Restaurant restaurant = run.candidates().get(i);
-            Place place = run.placesById().get(restaurant.placeId());
             Map<String, Object> candidate = new LinkedHashMap<>();
             candidate.put("id", "r" + (i + 1));
             candidate.put("name", restaurant.name());
             putIfPresent(candidate, "cuisine", restaurant.cuisine());
-            putIfPresent(candidate, "price", restaurant.priceLevel());
-            if (place != null && place.rating() != null) {
-                candidate.put("rating", place.rating());
-                candidate.put("reviews", place.reviews());
-            }
             putIfPresent(candidate, "distance_m", restaurant.distanceMeters());
             putIfPresent(candidate, "diets", restaurant.diets());
-            putIfPresent(candidate, "summary", place == null ? null : place.summary());
             candidates.add(candidate);
         }
         return mapper.writeValueAsString(Map.of("count", candidates.size(), "candidates", candidates));
@@ -356,8 +338,10 @@ public class SearchService {
         return new SearchResult(run.criteria(), deck, includeZone ? run.zone() : null);
     }
 
-    private static List<String> sorted(Set<String> values) {
-        return values.stream().sorted().toList();
+    /** The values of the model found in the closed list, in lower case, without duplicates. */
+    private static List<String> known(JsonNode values, Collection<String> allowed) {
+        return values.valueStream().map(value -> value.asString("").toLowerCase(Locale.ROOT))
+                .filter(allowed::contains).distinct().toList();
     }
 
     private static void putIfPresent(Map<String, Object> map, String key, Object value) {

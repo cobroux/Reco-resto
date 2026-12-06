@@ -53,7 +53,8 @@ class SearchServiceTest {
     /** Thursday 2026-11-26, 12:00 in Paris. */
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-26T11:00:00Z"), ZoneOffset.UTC);
     private static final int DECK_SIZE = 4;
-    private static final ToolSearchProperties LIMITS = new ToolSearchProperties(300, 5000, 100, 120, 20, 3, 2);
+    private static final ToolSearchProperties LIMITS = new ToolSearchProperties(300, 2500, 100, 120, 20, 3, 2,
+            List.of("pizza", "italian", "steak_house"), Map.of());
 
     private final JsonMapper mapper = JsonMapper.builder().build();
     private final LlmChatClient llm = mock(LlmChatClient.class);
@@ -105,12 +106,12 @@ class SearchServiceTest {
     void theModelSearchesThenItsPicksComeFirstWithTheirReasonAndDishAndTheDeckIsCompleted() {
         sourceFinds(3);
         when(llm.chat(anyList(), anyList())).thenReturn(
-                toolCall("{\"query\":\"burger\",\"price_levels\":[\"inexpensive\",\"cheap\"],\"radius_m\":800}"),
+                toolCall("{\"query\":\"burger\",\"radius_m\":800}"),
                 answer("{\"picks\":[{\"id\":\"r2\",\"reason\":\"Burger maison\",\"dish\":\"Cheeseburger\"}]}"));
 
-        SearchResult result = search("un burger pas cher à moins de 800 m");
+        SearchResult result = search("un burger à moins de 800 m");
 
-        verify(source).search(new PlaceQuery("burger", HERE, 800.0, List.of("inexpensive")));
+        verify(source).search(new PlaceQuery("burger", HERE, 800.0, List.of()));
         assertThat(names(result)).containsExactly("Resto 2", "Resto 1", "Resto 3");
         assertThat(result.deck()).extracting(Restaurant::reason).containsExactly("Burger maison", null, null);
         assertThat(result.deck()).extracting(Restaurant::signatureDish).containsExactly("Cheeseburger", null, null);
@@ -172,7 +173,7 @@ class SearchServiceTest {
         search("a");
         search("b");
 
-        verify(source).search(new PlaceQuery("a", HERE, 5000.0, List.of()));
+        verify(source).search(new PlaceQuery("a", HERE, 2500.0, List.of()));
         verify(source).search(new PlaceQuery("b", HERE, 833.0, List.of()));
     }
 
@@ -226,11 +227,11 @@ class SearchServiceTest {
     }
 
     @Test
-    void candidatesAreTheNearestFirstWhateverTheOrderOfTheSource() {
+    void theOrderOfTheSourceIsKept() {
         when(source.search(any())).thenReturn(places(3).reversed());
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"pizza\"}"), answer("pas du JSON"));
 
-        assertThat(names(search("pizza"))).containsExactly("Resto 1", "Resto 2", "Resto 3");
+        assertThat(names(search("pizza"))).containsExactly("Resto 3", "Resto 2", "Resto 1");
     }
 
     @Test
@@ -278,17 +279,60 @@ class SearchServiceTest {
         assertThat(names(search("a"))).containsExactly("Resto 2", "Resto 1");
     }
 
-    /** The tool price names come from the query vocabulary. */
     @Test
-    void everyPriceLevelCanBeAskedByTheModel() {
+    void theCuisinesOfTheClosedListAreSentToTheSourceAndTheOthersIgnored() {
         sourceFinds(1);
         when(llm.chat(anyList(), anyList())).thenReturn(
-                toolCall("{\"query\":\"a\",\"price_levels\":[\"moderate\",\"VERY_EXPENSIVE\"]}"),
+                toolCall("{\"query\":\"a\",\"cuisines\":[\"PIZZA\",\"inventee\",\"pizza\",\"italian\"]}"),
+                answer("{\"picks\":[]}"), toolCall("{\"query\":\"b\",\"cuisines\":[\"inventee\"]}"),
                 answer("{\"picks\":[]}"));
 
         search("a");
+        search("b");
 
-        verify(source).search(new PlaceQuery("a", HERE, 2500.0, List.of("moderate", "very_expensive")));
+        verify(source).search(new PlaceQuery("a", HERE, 2500.0, List.of("pizza", "italian")));
+        verify(source).search(new PlaceQuery("b", HERE, 2500.0, List.of()));
+    }
+
+    /** Spec 009 FR-010: no price filter, "pas cher" excludes nothing. */
+    @Test
+    void theToolOffersTheCuisinesAndNoPrice() {
+        sourceFinds(2);
+        when(llm.chat(anyList(), anyList())).thenReturn(
+                toolCall("{\"query\":\"a\",\"price_levels\":[\"inexpensive\"]}"), answer("{\"picks\":[]}"));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Object>> tools = ArgumentCaptor.forClass(List.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Object>> messages = ArgumentCaptor.forClass(List.class);
+
+        assertThat(names(search("pas cher"))).containsExactly("Resto 1", "Resto 2");
+
+        verify(llm, times(2)).chat(messages.capture(), tools.capture());
+        JsonNode parameters = json(mapper.writeValueAsString(tools.getValue())).path(0).path("function")
+                .path("parameters").path("properties");
+        assertThat(parameters.propertyNames()).contains("cuisines").doesNotContain("price_levels");
+        assertThat(parameters.path("cuisines").path("items").path("enum").valueStream().map(JsonNode::asString))
+                .containsExactly("pizza", "italian", "steak_house");
+        assertThat(((Map<?, ?>) messages.getValue().getFirst()).get("content").toString())
+                .contains("cuisines").doesNotContain("price_levels", "budget");
+    }
+
+    /** Spec 009 story 3.5: no rating, review, summary nor price, even when the source has them. */
+    @Test
+    void theCandidatesHoldNoRatingReviewSummaryNorPrice() {
+        Restaurant restaurant = new Restaurant("A", HERE, 100, "pizza", List.of("vegan"), null, "moderate", null,
+                null, null, "1 rue X", null, null, null, "p1", null, null, null);
+        when(source.search(any())).thenReturn(List.of(new Place(restaurant, true, false, 4.5, 12, "Bon")));
+        when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\"}"), answer("{\"picks\":[]}"));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Object>> messages = ArgumentCaptor.forClass(List.class);
+
+        search("a");
+
+        verify(llm, times(2)).chat(messages.capture(), anyList());
+        Object content = ((Map<?, ?>) messages.getValue().getLast()).get("content");
+        assertThat(json((String) content).path("candidates").path(0).propertyNames())
+                .containsExactly("id", "name", "cuisine", "distance_m", "diets");
     }
 
     /** PR #18 review: the number of candidates never caps a deck size above 20. */
@@ -296,12 +340,12 @@ class SearchServiceTest {
     void aDeckSizeAboveTwentyIsHonoured() {
         service = new SearchService(llm, source,
                 new RestaurantFilters(new CriteriaMatcher()), new DeckSelector(new ChainProperties(null, null)),
-                new MomentResolver(CLOCK), new SearchProperties(2.5, 25, 5), LIMITS, mapper, CLOCK);
-        sourceFinds(25); // up to about 2.5 km away: searched within 5 km
-        when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\",\"radius_m\":5000}"),
+                new MomentResolver(CLOCK), new SearchProperties(2.5, 22, 5), LIMITS, mapper, CLOCK);
+        sourceFinds(22); // all within 2.5 km
+        when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\",\"radius_m\":2500}"),
                 answer("{\"picks\":[]}"));
 
-        assertThat(search("a").deck()).hasSize(25);
+        assertThat(search("a").deck()).hasSize(22);
     }
 
     /** FR-016: the INFO logs hold counts and durations, never the sentence, the criteria or the restaurants. */

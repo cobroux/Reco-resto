@@ -9,6 +9,8 @@ import ch.qos.logback.core.read.ListAppender;
 import hr.emocio.recoresto.search.api.Position;
 import hr.emocio.recoresto.search.config.OsmProperties;
 import hr.emocio.recoresto.search.config.TestCardEnrichmentProperties;
+import hr.emocio.recoresto.search.config.ToolSearchProperties;
+import java.util.Map;
 import hr.emocio.recoresto.search.restaurant.Place;
 import hr.emocio.recoresto.search.restaurant.PlaceQuery;
 import java.io.IOException;
@@ -34,13 +36,18 @@ class OsmPlaceSourceTest {
     private static final Position OPERA = new Position(48.8708, 2.3318);
     private static final String HEADER = "{\"osm_timestamp\":\"2026-12-03T23:00:51Z\"}\n";
 
+    private static final ToolSearchProperties LIMITS = new ToolSearchProperties(300, 2500, 100, 120, 20, 3, 2,
+            List.of("pizza", "italian", "asian", "seafood", "steak_house"),
+            Map.of("pizza", List.of("pizz"), "italian", List.of("italien", "trattoria"),
+                    "seafood", List.of("fruits de mer"), "steak_house", List.of("steakhouse")));
+
     private final JsonMapper json = JsonMapper.builder().build();
 
     @TempDir
     Path directory;
 
     private OsmPlaceSource source(String file) {
-        return new OsmPlaceSource(new OsmProperties(file),
+        return new OsmPlaceSource(new OsmProperties(file), LIMITS,
                 new OsmRestaurantMapper(TestCardEnrichmentProperties.defaults()), json);
     }
 
@@ -114,6 +121,89 @@ class OsmPlaceSourceTest {
         }
         assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
                 .anySatisfy(message -> assertThat(message).contains("2026-12-03T23:00:51Z", "3 restaurants", "2 lines"));
+    }
+
+    private static String tagged(int id, double latitude, String name, String tags) {
+        return feature(id, latitude).replace("\"R" + id + "\"", "\"" + name + "\"" + tags);
+    }
+
+    private static String cuisine(String value) {
+        return ",\"cuisine\":\"" + value + "\"";
+    }
+
+    private List<String> names(OsmPlaceSource source, String text, String... cuisines) {
+        return source.search(new PlaceQuery(text, OPERA, 2500, List.of(cuisines))).stream()
+                .map(p -> p.restaurant().name()).toList();
+    }
+
+    /** Nearest first: ids and latitudes grow together. */
+    private OsmPlaceSource known(String... rows) throws IOException {
+        StringBuilder content = new StringBuilder(HEADER);
+        for (int i = 0; i < rows.length; i += 2) {
+            content.append(tagged(i / 2 + 1, 48.871 + i * 0.0005, rows[i], rows[i + 1]));
+        }
+        return source(gzip(content.toString()).toString());
+    }
+
+    @Test
+    void aCuisineKeepsTheTaggedOrNamedRestaurantsOnly() throws IOException {
+        OsmPlaceSource source = known(
+                "Chez Anna", cuisine("italian;pizza"),
+                "Bistrot", cuisine("french"),
+                "Sans Tag", "",
+                "PÍZZERIA Luigi", "",
+                "Tokyo", cuisine("sushi; Japanese"),
+                "Le Steak House", "",
+                "Coffee House", "",
+                "Caucasian Grill", "",
+                "L'Asian Wok", "",
+                "Trattoria Roma", "",
+                "Le Steakhouse", "",
+                "Aux Fruits de Mer", "");
+
+        assertThat(names(source, "restaurant", "pizza")).containsExactly("Chez Anna", "PÍZZERIA Luigi");
+        assertThat(names(source, "restaurant", "pizza", "japanese"))
+                .containsExactly("Chez Anna", "PÍZZERIA Luigi", "Tokyo");
+        assertThat(names(source, "restaurant", "steak_house")).containsExactly("Le Steak House", "Le Steakhouse");
+        // start of a word only: "asian" is in "Caucasian" but does not start it
+        assertThat(names(source, "restaurant", "asian")).containsExactly("L'Asian Wok");
+        assertThat(names(source, "restaurant", "italian")).containsExactly("Chez Anna", "Trattoria Roma");
+        assertThat(names(source, "restaurant", "seafood")).containsExactly("Aux Fruits de Mer");
+    }
+
+    @Test
+    void theNamesMatchingTheWordsOfTheQueryComeFirstWithoutFilteringByName() throws IOException {
+        OsmPlaceSource source = known(
+                "Restaurant du Coin", "",
+                "Bar Nem", "",
+                "Crêperie Bretonne", "",
+                "La Creperie", "",
+                "Supercreperie", "");
+
+        // accents and case ignored, nearest first among the matches, then the others
+        assertThat(names(source, "une CRÊPERIE"))
+                .containsExactly("Crêperie Bretonne", "La Creperie", "Restaurant du Coin", "Bar Nem", "Supercreperie");
+        // words under 4 letters and "restaurant" do not count
+        assertThat(names(source, "restaurant nem bar"))
+                .containsExactly("Restaurant du Coin", "Bar Nem", "Crêperie Bretonne", "La Creperie", "Supercreperie");
+    }
+
+    @Test
+    void aCuisineAndTheQueryNameCombine() throws IOException {
+        OsmPlaceSource source = known(
+                "Chez Anna", cuisine("pizza"),
+                "Luigi", cuisine("pizza"),
+                "Luigi Burger", cuisine("burger"));
+
+        assertThat(names(source, "pizza luigi", "pizza")).containsExactly("Luigi", "Chez Anna");
+    }
+
+    @Test
+    void aDietOnlyTagIsADiet() throws IOException {
+        OsmPlaceSource source = known("Vert", ",\"diet:vegan\":\"only\",\"diet:halal\":\"no\"");
+
+        assertThat(search(source, 500)).singleElement()
+                .satisfies(p -> assertThat(p.restaurant().diets()).containsExactly("vegan"));
     }
 
     private void fails(String file) {
