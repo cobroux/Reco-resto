@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { focusTitle } from '../focus-title';
 import { DECK_TEXTS, RESULTS_TEXTS } from '../deck/deck.texts';
 import { ReactionKind } from '../deck/deck.types';
+import { DataAttributionsComponent } from '../restaurant/data-attributions/data-attributions.component';
 import { RestaurantDetailComponent } from '../restaurant/restaurant-detail/restaurant-detail.component';
 import { RestaurantTileComponent } from '../restaurant/restaurant-tile/restaurant-tile.component';
 import { RestaurantView, toRestaurantView } from '../restaurant/restaurant-view';
@@ -40,7 +41,12 @@ interface ResultItem extends RestaurantView {
   selector: 'app-results-placeholder',
   templateUrl: './results-placeholder.component.html',
   styleUrl: './results-placeholder.component.css',
-  imports: [RouterLink, RestaurantDetailComponent, RestaurantTileComponent],
+  imports: [
+    RouterLink,
+    DataAttributionsComponent,
+    RestaurantDetailComponent,
+    RestaurantTileComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResultsPlaceholderComponent {
@@ -83,6 +89,14 @@ export class ResultsPlaceholderComponent {
   protected readonly nopes = computed(() =>
     this.items().filter((item) => item.kind === 'disliked'),
   );
+  /** Providers of the "Pas miam" rows, each once; only used without a tile, which carries its own mention. */
+  protected readonly nopeAttributions = computed(() => [
+    ...new Map(
+      this.nopes()
+        .flatMap((item) => item.restaurant.attributions ?? [])
+        .map((data) => [data.provider, data]),
+    ).values(),
+  ]);
   /** Device position of the search, shown on the map of the top card. */
   protected readonly userPosition = computed(
     () => this.searchResult.result()?.userPosition ?? null,

@@ -65,6 +65,10 @@
   gap: 16px;
 }
 
+app-data-attributions {
+  font-size: 12px;
+}
+
 .card-name {
   font-size: 34px;
   font-weight: 700;

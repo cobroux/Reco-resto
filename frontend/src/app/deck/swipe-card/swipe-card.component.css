@@ -82,11 +82,9 @@
   font-size: 13px;
 }
 
-/* Google attribution (spec 008, FR-014, D15): discreet text on the photo, bottom-right so the
-   top-left corner stays free for the website link of spec 007. "Google Maps" is 12 px, weight 400,
-   never wrapped (Google Maps Platform terms, research R6); the photo authors go in smaller text under it.
-   Merge with spec 004: the flip button "↻" also sits bottom-right (44 px at 14 px), so the attribution is
-   moved just left of it (14 + 44 + 8 = 66 px) instead of under it; placement to validate by the product owner. */
+/* Data attribution (spec 009, FR-013; position of spec 008, D15): discreet text on the photo, bottom-right so
+   the top-left corner stays free for the website link of spec 007; the photo authors go in smaller text under it.
+   The flip button "↻" also sits bottom-right (44 px at 14 px), so the mention is just left of it. */
 .attribution {
   position: absolute;
   right: 66px;
@@ -104,20 +102,23 @@
   text-align: right;
 }
 
-.google-maps {
+.attribution app-data-attributions {
+  justify-content: flex-end;
   font-size: 12px;
-  font-weight: 400;
-  white-space: nowrap;
 }
 
-.providers,
 .authors {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0 6px;
   font-size: 10px;
-  font-weight: 400;
+}
+
+.back-attribution {
+  flex: none;
+  font-size: 12px;
+  color: var(--color-muted);
 }
 
 .attribution a {

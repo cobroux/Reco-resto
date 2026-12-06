@@ -15,6 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { EnrichedPhoto } from '../../enrichment/card-enrichment';
+import { DataAttributionsComponent } from '../../restaurant/data-attributions/data-attributions.component';
 import { Restaurant } from '../../restaurant/restaurant';
 import { DECK_TEXTS } from '../deck.texts';
 import { formatDistance } from '../format/distance';
@@ -50,7 +51,7 @@ function leavingTransform(direction: Direction, dx: number, dy: number): string 
 /** Front of one deck card, draggable with mouse or finger (FR-003, FR-005). */
 @Component({
   selector: 'app-swipe-card',
-  imports: [RoutePreviewComponent],
+  imports: [DataAttributionsComponent, RoutePreviewComponent],
   templateUrl: './swipe-card.component.html',
   styleUrl: './swipe-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -193,7 +194,7 @@ export class SwipeCardComponent {
     if (this.leaving() || this.disabled() || event.button !== 0 || event.isPrimary === false) {
       return;
     }
-    // Buttons and links (flip, Itinéraire; Google attribution of spec 008, website link of
+    // Buttons and links (flip, Itinéraire; data attribution, website link of
     // spec 007) handle their own click: they never start a drag or a tap (capturing the pointer would steal it).
     if ((event.target as Element | null)?.closest?.('button, a')) {
       return;

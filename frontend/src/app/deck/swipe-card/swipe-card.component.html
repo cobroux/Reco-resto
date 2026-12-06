@@ -90,6 +90,8 @@
           }
         </section>
       }
+
+      <app-data-attributions class="back-attribution" [providers]="restaurant().attributions" />
     </div>
   } @else {
     <div class="hero">
@@ -123,38 +125,25 @@
           </svg>
         </a>
       }
-      <!-- Spec 008, FR-014 (D15): bottom-right (left of the flip button of spec 004), so the top-left corner stays free for the website link of spec 007. -->
-      <div class="attribution" data-testid="google-attribution">
-        <span class="google-maps" data-testid="google-maps" translate="no">{{
-          texts.googleMaps
-        }}</span>
-        @if (restaurant().attributions?.length) {
-          <span class="providers" data-testid="data-providers">
-            @for (item of restaurant().attributions; track $index) {
-              @if (item.providerUri) {
-                <a [href]="item.providerUri" target="_blank" rel="noopener noreferrer">{{
-                  item.provider
-                }}</a>
-              } @else {
-                <span>{{ item.provider }}</span>
+      <!-- Spec 009, FR-013 (position of spec 008, D15): bottom-right, left of the flip button, so the top-left corner stays free for the website link of spec 007. -->
+      @if (restaurant().attributions?.length || restaurant().photoAttributions?.length) {
+        <div class="attribution" data-testid="attribution">
+          <app-data-attributions [providers]="restaurant().attributions" />
+          @if (restaurant().photoAttributions?.length) {
+            <span class="authors" data-testid="photo-authors">
+              @for (author of restaurant().photoAttributions; track $index) {
+                @if (author.uri) {
+                  <a [href]="author.uri" target="_blank" rel="noopener noreferrer">{{
+                    author.displayName
+                  }}</a>
+                } @else {
+                  <span>{{ author.displayName }}</span>
+                }
               }
-            }
-          </span>
-        }
-        @if (restaurant().photoAttributions?.length) {
-          <span class="authors" data-testid="photo-authors">
-            @for (author of restaurant().photoAttributions; track $index) {
-              @if (author.uri) {
-                <a [href]="author.uri" target="_blank" rel="noopener noreferrer">{{
-                  author.displayName
-                }}</a>
-              } @else {
-                <span>{{ author.displayName }}</span>
-              }
-            }
-          </span>
-        }
-      </div>
+            </span>
+          }
+        </div>
+      }
       <button
         type="button"
         class="flip-btn on-photo"

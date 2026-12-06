@@ -15,8 +15,6 @@ export const DECK_TEXTS = {
   degraded: 'Suggestions non personnalisées pour le moment',
   cooking: 'En cuisine…',
   backToDeck: 'Retour aux propositions',
-  /** Google attribution (spec 008, FR-014, D15): never translated (Google Maps Platform terms). */
-  googleMaps: 'Google Maps',
   /** Accessible name of the website link icon (spec 007, FR-007, PO-14). */
   website: 'Site du restaurant',
   backToHome: "Retour à l'accueil",

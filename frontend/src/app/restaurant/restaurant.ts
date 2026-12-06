@@ -44,7 +44,7 @@ export interface Restaurant {
   readonly photoAttributions?: readonly PhotoAttribution[];
   /** The photo on Google Maps (spec 008). */
   readonly photoSourceUri?: string;
-  /** Data providers shown with "Google Maps" (spec 008, FR-014). */
+  /** Data providers to mention with the restaurant (spec 009, FR-013). */
   readonly attributions?: readonly DataProvider[];
   /** Menu shown on the back of the card (spec 004). Absent or empty: no "Menu" section. */
   readonly menu?: readonly MenuItem[];

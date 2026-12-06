@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { DECK_TEXTS, RESULTS_TEXTS } from '../../deck/deck.texts';
 import { RestaurantMapComponent } from '../../map/restaurant-map.component';
 import { Position } from '../../search/search-result';
+import { DataAttributionsComponent } from '../data-attributions/data-attributions.component';
 import { RestaurantDetailComponent } from '../restaurant-detail/restaurant-detail.component';
 import { RestaurantView } from '../restaurant-view';
 
@@ -13,7 +14,7 @@ import { RestaurantView } from '../restaurant-view';
   selector: 'app-restaurant-tile',
   templateUrl: './restaurant-tile.component.html',
   styleUrl: './restaurant-tile.component.css',
-  imports: [RestaurantDetailComponent, RestaurantMapComponent],
+  imports: [DataAttributionsComponent, RestaurantDetailComponent, RestaurantMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RestaurantTileComponent {
