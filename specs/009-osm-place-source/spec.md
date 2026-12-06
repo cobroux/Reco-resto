@@ -52,7 +52,7 @@ Philipe dit « une pizza » ou « végétarien » et le deck le respecte.
 
 **Test indépendant** : réponses de modèle enregistrées, sur un fichier connu.
 
-1. **Étant donné** une demande de pizza, **Quand** la recherche s'exécute, **Alors** le deck ne contient que des restaurants dont la cuisine OpenStreetMap contient `pizza` ou dont le nom correspond (plusieurs cuisines demandées : l'une ou l'autre suffit) ; les autres, dont ceux sans cuisine, sont exclus.
+1. **Étant donné** une demande de pizza, **Quand** la recherche s'exécute, **Alors** le deck ne contient que des restaurants dont la cuisine OpenStreetMap contient `pizza` ou dont le nom commence un mot par la cuisine ou par son équivalent français configuré (plusieurs cuisines demandées : l'une ou l'autre suffit) ; les autres, dont ceux sans cuisine, sont exclus.
 2. **Étant donné** une cuisine hors de la liste retenue (FR-012), **Quand** le modèle l'envoie, **Alors** elle est ignorée et la recherche part sans ce filtre.
 3. **Étant donné** un plat ou un nom dans la phrase, **Quand** la recherche s'exécute, **Alors** les restaurants dont le nom correspond aux mots de la demande sont classés en tête, sans filtrer par le nom seul.
 4. **Étant donné** un régime exigé, **Quand** la recherche s'exécute, **Alors** seuls les restaurants tagués `diet:<régime>=yes` ou `only` sont gardés.

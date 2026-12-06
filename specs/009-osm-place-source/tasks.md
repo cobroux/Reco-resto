@@ -52,15 +52,15 @@
 
 ### Tests
 
-- [ ] T019 [P] [US3] Dans `search-test/osm/OsmPlaceSourceTest.java` : filtre cuisine (OU, valeurs `a;b`) ou nom, correspondance Q2 (casse, accents, 4 lettres, `restaurant` ignoré, `_`), noms correspondants en tête puis distance, sans filtre par le nom seul quand `cuisines` est vide, régime `only`
-- [ ] T020 [P] [US3] Dans `search-test/SearchServiceTest.java` : `cuisines=["pizza"]`, `["inventee"]` ignorée, plus de `price_levels` (« pas cher » n'exclut rien), ordre de la source conservé, rayon borné à 300-2500, candidats sans `rating`, `reviews`, `summary`, `price`
-- [ ] T021 [P] [US3] Dans `search-test/config/ToolSearchPropertiesTest.java` : liste `cuisines` chargée
+- [x] T019 [P] [US3] Dans `search-test/osm/OsmPlaceSourceTest.java` : filtre cuisine (OU, valeurs `a;b`) ou nom, correspondance Q2 (casse, accents, 4 lettres, `restaurant` ignoré, `_`), noms correspondants en tête puis distance, sans filtre par le nom seul quand `cuisines` est vide, régime `only`
+- [x] T020 [P] [US3] Dans `search-test/SearchServiceTest.java` : `cuisines=["pizza"]`, `["inventee"]` ignorée, plus de `price_levels` (« pas cher » n'exclut rien), ordre de la source conservé, rayon borné à 300-2500, candidats sans `rating`, `reviews`, `summary`, `price`
+- [x] T021 [P] [US3] Dans `search-test/config/ToolSearchPropertiesTest.java` : liste `cuisines` chargée
 
 ### Implémentation
 
-- [ ] T022 [US3] Remplacer `priceLevels`/`PRICE_LEVELS` par `cuisines` dans `search/restaurant/PlaceQuery.java` (`data-model.md`, `PlaceQuery.cuisines`) ; ajouter `cuisines` à `search/config/ToolSearchProperties.java` et `search.tool.cuisines` (liste de T009) à `backend/src/main/resources/application.yml`
-- [ ] T023 [US3] Filtre et tri dans `search/osm/OsmPlaceSource.java` (règle Q2)
-- [ ] T024 [US3] Dans `search/SearchService.java` : outil, description, prompt et `forModel` selon `contracts/search-api.md`, retrait des prix et du tri par distance ; `mvn -f backend test`
+- [x] T022 [US3] Remplacer `priceLevels`/`PRICE_LEVELS` par `cuisines` dans `search/restaurant/PlaceQuery.java` (`data-model.md`, `PlaceQuery.cuisines`) ; ajouter `cuisines` à `search/config/ToolSearchProperties.java` et `search.tool.cuisines` (liste de T009) à `backend/src/main/resources/application.yml`
+- [x] T023 [US3] Filtre et tri dans `search/osm/OsmPlaceSource.java` (règle Q2)
+- [x] T024 [US3] Dans `search/SearchService.java` : outil, description, prompt et `forModel` selon `contracts/search-api.md`, retrait des prix et du tri par distance ; `mvn -f backend test`
 
 ## Phase 5 : #15, front (US2)
 
