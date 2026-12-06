@@ -136,6 +136,31 @@ describe('CardEnrichmentStore (spec 007, T25, T61)', () => {
     expect(store.photo(restaurant.website)).toEqual({ url: 'https://cdn.example/salle.jpg' });
   });
 
+  it('gives the opening hours of the website as weekly hours, even without a photo', async () => {
+    const [restaurant] = [withWebsite(0)];
+    store.request([restaurant]);
+
+    pending()[0].flush({ openingHours: { MONDAY: [{ opens: '12:00', closes: '14:00' }] } });
+    await flushPromises();
+
+    expect(store.photo(restaurant.website)).toBeUndefined();
+    const week = store.weeklyHours(restaurant.website)!;
+    expect(week[1]).toEqual([{ open: '12:00', close: '14:00' }]);
+    expect(week[0]).toEqual([]);
+  });
+
+  it('gives no website hours for {} or an error', async () => {
+    const restaurants = [withWebsite(0), withWebsite(1)];
+    store.request(restaurants);
+    const [first, second] = pending();
+
+    first.flush({});
+    second.error(new ProgressEvent('error'));
+    await flushPromises();
+
+    restaurants.forEach((r) => expect(store.weeklyHours(r.website)).toBeUndefined());
+  });
+
   it('gives no photo when the browser cannot load the image (T9)', async () => {
     const restaurant = withWebsite(0);
     store.request([restaurant]);

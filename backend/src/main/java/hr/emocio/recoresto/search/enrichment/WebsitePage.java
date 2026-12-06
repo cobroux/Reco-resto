@@ -1,7 +1,9 @@
 package hr.emocio.recoresto.search.enrichment;
 
+import hr.emocio.recoresto.search.restaurant.OpeningPeriod;
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What the enrichment uses of a website page (data-model.md "Website page"); internal, never returned.
@@ -9,8 +11,10 @@ import java.util.List;
  * @param finalUrl the address after redirects
  * @param sharingImage the declared sharing image, resolved (absolute http/https); null when none (PO-5)
  * @param candidates the page images, in page order (FR-004 step 1, PO-3)
+ * @param openingHours the hours declared in the page JSON-LD; empty when none
  */
-public record WebsitePage(URI finalUrl, String sharingImage, List<ImageCandidate> candidates) {
+public record WebsitePage(URI finalUrl, String sharingImage, List<ImageCandidate> candidates,
+        Map<String, List<OpeningPeriod>> openingHours) {
 
     public WebsitePage {
         candidates = List.copyOf(candidates);

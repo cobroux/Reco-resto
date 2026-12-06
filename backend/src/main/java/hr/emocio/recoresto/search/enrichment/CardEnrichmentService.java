@@ -104,6 +104,11 @@ public class CardEnrichmentService {
             return Result.none(e.outcome());
         }
         WebsitePage page = reader.read(fetched);
+        Result photo = photoOf(page, deadline);
+        return new Result(photo.outcome(), photo.enrichment().withOpeningHours(page.openingHours()));
+    }
+
+    private Result photoOf(WebsitePage page, Deadline deadline) {
         URI sharingImage = uri(page.sharingImage());
         if (sharingImage != null && fetcher.isImage(sharingImage, deadline)) {
             return Result.photo(page.sharingImage(), EnrichmentOutcome.SHARING_IMAGE);

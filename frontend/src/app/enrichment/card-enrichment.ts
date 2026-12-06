@@ -1,3 +1,5 @@
+import { Restaurant } from '../search/search-result';
+
 /** Origin of an enrichment photo (contract `CardEnrichment.photoOrigin`). */
 export type PhotoOrigin = 'SHARING_IMAGE' | 'LARGEST_PAGE_IMAGE';
 
@@ -8,6 +10,8 @@ export type PhotoOrigin = 'SHARING_IMAGE' | 'LARGEST_PAGE_IMAGE';
 export interface CardEnrichment {
   readonly photoUrl?: string;
   readonly photoOrigin?: PhotoOrigin;
+  /** Weekly hours declared by the website, same shape as `Restaurant.openingHours`. */
+  readonly openingHours?: Restaurant['openingHours'];
 }
 
 /** Photo of a card once the browser has loaded it. */

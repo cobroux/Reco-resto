@@ -51,6 +51,9 @@
               <span>{{ row.ranges }}</span>
             </div>
           }
+          @if (hoursFromWebsite()) {
+            <p class="hours-source" data-testid="hours-source">{{ texts.hoursFromWebsite }}</p>
+          }
         </section>
       }
 

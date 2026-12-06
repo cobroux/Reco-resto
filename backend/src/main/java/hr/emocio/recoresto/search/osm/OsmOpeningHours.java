@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * Anything else (public holidays, months, weeks, sunrise, comments, open end) makes the whole value unknown: the
  * result is null rather than a guess.
  */
-final class OsmOpeningHours {
+public final class OsmOpeningHours {
 
     private static final List<String> OSM_DAYS = List.of("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su");
     private static final List<String> DAYS = List.of("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY",
@@ -32,7 +32,7 @@ final class OsmOpeningHours {
     }
 
     /** The weekly hours, or null when the value is missing, not supported, or closes every day. */
-    static Map<String, List<OpeningPeriod>> parse(String value) {
+    public static Map<String, List<OpeningPeriod>> parse(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }

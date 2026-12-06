@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { EnrichedPhoto } from '../../enrichment/card-enrichment';
 import { DataAttributionsComponent } from '../../restaurant/data-attributions/data-attributions.component';
-import { Restaurant } from '../../restaurant/restaurant';
+import { OpeningRange, Restaurant } from '../../restaurant/restaurant';
 import { DECK_TEXTS } from '../deck.texts';
 import { formatDistance } from '../format/distance';
 import { closingTimeAt } from '../format/opening';
@@ -62,6 +62,8 @@ export class SwipeCardComponent {
   readonly disabled = input(false);
   /** Photo found from the restaurant website (spec 007), used only when the data source has none (T4). */
   readonly enrichment = input<EnrichedPhoto | undefined>(undefined);
+  /** Weekly hours declared by the restaurant website (spec 007), used only when the data source has none. */
+  readonly siteHours = input<readonly (readonly OpeningRange[])[] | undefined>(undefined);
   /** A reaction was chosen (swipe or `leave()`); the card starts flying off. */
   readonly swiped = output<Direction>();
   /** The card has flown off: the reaction can be applied (D18). */
@@ -85,14 +87,20 @@ export class SwipeCardComponent {
     return url && url !== this.failedPhoto() ? url : undefined;
   });
   protected readonly distance = computed(() => formatDistance(this.restaurant().distanceMeters));
+  protected readonly hoursFromWebsite = computed(
+    () => !this.restaurant().weeklyHours.some((day) => day.length) && !!this.siteHours(),
+  );
+  private readonly weeklyHours = computed(() =>
+    this.hoursFromWebsite() ? this.siteHours()! : this.restaurant().weeklyHours,
+  );
   protected readonly closingTime = computed(() =>
-    closingTimeAt(this.restaurant().weeklyHours, this.targetDateTime()),
+    closingTimeAt(this.weeklyHours(), this.targetDateTime()),
   );
 
   protected readonly flipped = signal(false);
   protected readonly previewOpen = signal(false);
   protected readonly hoursRows = computed(() =>
-    weeklyHoursRows(this.restaurant().weeklyHours, this.targetDateTime()),
+    weeklyHoursRows(this.weeklyHours(), this.targetDateTime()),
   );
 
   private start: { x: number; y: number } | null = null;

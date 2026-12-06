@@ -620,6 +620,28 @@ describe('SwipeCardComponent', () => {
         expect(root.querySelector('[data-testid="menu"]')).toBeNull();
       });
 
+      it('uses the website hours when the data source has none, and says so', async () => {
+        await create({ ...WITH_DETAILS, weeklyHours: [[], [], [], [], [], [], []] });
+        const friday = [[], [], [], [], [], [{ open: '12:00', close: '14:00' }], []];
+        fixture.componentRef.setInput('siteHours', friday);
+        await flip();
+
+        expect(root.querySelectorAll('[data-testid="hours"] .hours-row')).toHaveLength(7);
+        expect(root.querySelector('[data-testid="hours"]')?.textContent).toContain('12:00 – 14:00');
+        expect(root.querySelector('[data-testid="hours-source"]')?.textContent).toContain(
+          DECK_TEXTS.hoursFromWebsite,
+        );
+      });
+
+      it('prefers the data-source hours and shows no website mention then', async () => {
+        await create(WITH_DETAILS);
+        fixture.componentRef.setInput('siteHours', [[], [], [], [], [], [{ open: '01:00', close: '02:00' }], []]);
+        await flip();
+
+        expect(root.querySelector('[data-testid="hours"]')?.textContent).not.toContain('01:00');
+        expect(root.querySelector('[data-testid="hours-source"]')).toBeNull();
+      });
+
       it('shows no "Horaires" section without opening hours', async () => {
         await create({ ...WITH_DETAILS, weeklyHours: [[], [], [], [], [], [], []] });
         await flip();
