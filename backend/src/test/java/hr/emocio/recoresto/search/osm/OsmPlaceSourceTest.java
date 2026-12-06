@@ -11,8 +11,8 @@ import hr.emocio.recoresto.search.config.OsmProperties;
 import hr.emocio.recoresto.search.config.TestCardEnrichmentProperties;
 import hr.emocio.recoresto.search.config.ToolSearchProperties;
 import java.util.Map;
-import hr.emocio.recoresto.search.restaurant.Place;
 import hr.emocio.recoresto.search.restaurant.PlaceQuery;
+import hr.emocio.recoresto.search.restaurant.Restaurant;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.BufferedReader;
@@ -51,7 +51,7 @@ class OsmPlaceSourceTest {
                 new OsmRestaurantMapper(TestCardEnrichmentProperties.defaults()), json);
     }
 
-    private static List<Place> search(OsmPlaceSource source, double radius) {
+    private static List<Restaurant> search(OsmPlaceSource source, double radius) {
         return source.search(new PlaceQuery("restaurant", OPERA, radius, List.of()));
     }
 
@@ -88,21 +88,14 @@ class OsmPlaceSourceTest {
 
     @Test
     void onlyTheRestaurantsOfTheRadiusAreGivenNearestFirst() throws IOException {
-        List<Place> places = search(source(FIXTURE.toString()), 300);
+        List<Restaurant> places = search(source(FIXTURE.toString()), 300);
 
-        assertThat(places).extracting(p -> p.restaurant().placeId())
+        assertThat(places).extracting(p -> p.placeId())
                 .filteredOn(id -> id.startsWith("node/"))
                 .isNotEmpty().containsExactlyInAnyOrderElementsOf(pointIdsWithin(300));
-        assertThat(places).extracting(p -> p.restaurant().placeId()).doesNotHaveDuplicates().doesNotContainNull();
-        assertThat(places).extracting(p -> p.restaurant().distanceMeters())
+        assertThat(places).extracting(p -> p.placeId()).doesNotHaveDuplicates().doesNotContainNull();
+        assertThat(places).extracting(p -> p.distanceMeters())
                 .isSorted().allSatisfy(distance -> assertThat(distance).isBetween(0, 300));
-        assertThat(places).allSatisfy(p -> {
-            assertThat(p.isRestaurant()).isTrue();
-            assertThat(p.closed()).isFalse();
-            assertThat(p.rating()).isNull();
-            assertThat(p.reviews()).isZero();
-            assertThat(p.summary()).isNull();
-        });
     }
 
     @Test
@@ -114,7 +107,7 @@ class OsmPlaceSourceTest {
         appender.start();
         logger.addAppender(appender);
         try {
-            assertThat(search(source(file.toString()), 500)).extracting(p -> p.restaurant().name())
+            assertThat(search(source(file.toString()), 500)).extracting(p -> p.name())
                     .containsExactly("R1", "R2");
         } finally {
             logger.detachAppender(appender);
@@ -133,7 +126,7 @@ class OsmPlaceSourceTest {
 
     private List<String> names(OsmPlaceSource source, String text, String... cuisines) {
         return source.search(new PlaceQuery(text, OPERA, 2500, List.of(cuisines))).stream()
-                .map(p -> p.restaurant().name()).toList();
+                .map(p -> p.name()).toList();
     }
 
     /** Nearest first: ids and latitudes grow together. */
@@ -203,7 +196,7 @@ class OsmPlaceSourceTest {
         OsmPlaceSource source = known("Vert", ",\"diet:vegan\":\"only\",\"diet:halal\":\"no\"");
 
         assertThat(search(source, 500)).singleElement()
-                .satisfies(p -> assertThat(p.restaurant().diets()).containsExactly("vegan"));
+                .satisfies(p -> assertThat(p.diets()).containsExactly("vegan"));
     }
 
     private void fails(String file) {

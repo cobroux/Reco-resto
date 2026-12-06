@@ -83,7 +83,7 @@
 }
 
 /* Data attribution (spec 009, FR-013; position of spec 008, D15): discreet text on the photo, bottom-right so
-   the top-left corner stays free for the website link of spec 007; the photo authors go in smaller text under it.
+   the top-left corner stays free for the website link of spec 007.
    The flip button "↻" also sits bottom-right (44 px at 14 px), so the mention is just left of it. */
 .attribution {
   position: absolute;
@@ -105,14 +105,6 @@
 .attribution app-data-attributions {
   justify-content: flex-end;
   font-size: 12px;
-}
-
-.authors {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0 6px;
-  font-size: 10px;
 }
 
 .back-attribution {

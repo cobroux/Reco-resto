@@ -9,7 +9,7 @@ import java.util.Optional;
 /**
  * A website address the backend accepts (spec 007 FR-002, T3, research R3, data-model.md "Website address"): absolute,
  * scheme {@code http} or {@code https}, a host, no user-info, and a port among the allowed ones (PO-8). The single
- * rule used by the search response ({@code GooglePlaceMapper}), the enrichment endpoint and every fetch hop.
+ * rule used by the search response ({@code OsmRestaurantMapper}), the enrichment endpoint and every fetch hop.
  *
  * @param uri the address as given (trimmed)
  */

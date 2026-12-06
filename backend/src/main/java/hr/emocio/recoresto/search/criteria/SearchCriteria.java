@@ -4,8 +4,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /**
- * What the model searched for, returned with the result. {@code query} is the short French text sent to Google Text
- * Search; {@code diets} are the diets the user requires, checked on the place; {@code moment} is "now" or an ISO-8601
+ * What the model searched for, returned with the result. {@code query} is the short French text sent to the place
+ * source; {@code diets} are the diets the user requires, checked on the place; {@code moment} is "now" or an ISO-8601
  * date-time; {@code distanceLimitMeters} is the radius used.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)

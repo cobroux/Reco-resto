@@ -207,7 +207,7 @@ describe('SwipeCardComponent', () => {
     });
   });
 
-  describe('data attribution (spec 009, FR-013; photo authors of spec 008)', () => {
+  describe('data attribution (spec 009, FR-013)', () => {
     const attribution = () => root.querySelector('.hero [data-testid="attribution"]');
     const osmLink = (scope: string) =>
       root.querySelector(`${scope} [data-testid="data-providers"] a`) as HTMLAnchorElement | null;
@@ -230,45 +230,6 @@ describe('SwipeCardComponent', () => {
       expect(root.querySelector('.rating, .chip.price')).toBeNull();
       expect(text()).not.toMatch(/Google Maps|★|€/);
       expect(attribution()).toBeNull();
-    });
-
-    it('shows the photo author(s) under it, linked to their page (T41)', async () => {
-      await create({
-        ...FULL,
-        photoAttributions: [
-          { displayName: 'Jane Doe', uri: 'https://maps.google.com/contrib/1' },
-          { displayName: 'John Roe' },
-        ],
-      });
-
-      const authors = root.querySelector('[data-testid="photo-authors"]') as HTMLElement;
-      expect(authors).not.toBeNull();
-      const link = authors.querySelector('a') as HTMLAnchorElement;
-      expect(link.textContent?.trim()).toBe('Jane Doe');
-      expect(link.getAttribute('href')).toBe('https://maps.google.com/contrib/1');
-      expect(authors.textContent).toContain('John Roe');
-    });
-
-    it('lets an attribution link be clicked: a press on it starts no drag', async () => {
-      await create({
-        ...FULL,
-        photoAttributions: [{ displayName: 'Jane Doe', uri: 'https://maps.google.com/contrib/1' }],
-      });
-      const link = root.querySelector('[data-testid="photo-authors"] a') as HTMLElement;
-
-      link.dispatchEvent(pointer('pointerdown', 100, 100));
-      card().dispatchEvent(pointer('pointermove', 250, 100));
-      card().dispatchEvent(pointer('pointerup', 250, 100));
-      await fixture.whenStable();
-
-      expect(swipes).toEqual([]);
-      expect(card().style.transform).toBe('');
-    });
-
-    it('shows no author line without photo attribution', async () => {
-      await create(FULL);
-
-      expect(root.querySelector('[data-testid="photo-authors"]')).toBeNull();
     });
   });
 

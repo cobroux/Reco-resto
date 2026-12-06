@@ -7,7 +7,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import hr.emocio.recoresto.search.criteria.CriteriaMatcher;
 import hr.emocio.recoresto.search.criteria.SearchCriteria;
-import hr.emocio.recoresto.search.google.GooglePlaceTypes;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.HashMap;
@@ -25,21 +24,11 @@ class RestaurantFiltersTest {
 
     private final RestaurantFilters filters = new RestaurantFilters(new CriteriaMatcher());
 
-    /** The existing rules on the restaurant: each one an operational Google restaurant, no criteria. */
+    /** The existing rules on the restaurant: no criteria. */
     private List<Restaurant> applyToRestaurants(List<Restaurant> restaurants, double radiusMeters,
             ZonedDateTime moment) {
-        return filters.apply(restaurants.stream().map(r -> place(r, "OPERATIONAL", "restaurant")).toList(),
+        return filters.apply(restaurants,
                 NO_CRITERIA, radiusMeters, moment);
-    }
-
-    private static Place place(Restaurant r, String status, String... types) {
-        List<String> diets = GooglePlaceTypes.statedDiets(List.of(types), null);
-        Restaurant restaurant = new Restaurant(r.name(), r.location(), r.distanceMeters(), r.cuisine(),
-                diets.isEmpty() ? null : diets, r.keywords(), r.priceLevel(), r.openingHours(), r.photoUrl(),
-                r.signatureDish(), r.address(), r.phone(), r.menu(), r.website(), r.placeId(), r.photoAttributions(),
-                r.photoSourceUri(), r.attributions());
-        return new Place(restaurant, types.length > 0 && GooglePlaceTypes.isRestaurant(types[0]),
-                status != null && !status.equals("OPERATIONAL"), null, 0, null);
     }
 
     private static Restaurant at(String name, int distanceMeters) {
@@ -48,17 +37,6 @@ class RestaurantFiltersTest {
 
     private List<String> names(List<Restaurant> restaurants) {
         return restaurants.stream().map(Restaurant::name).toList();
-    }
-
-    /** D6: a place whose primary type is not a restaurant is excluded, even when "restaurant" is among its types. */
-    @Test
-    void placeWhosePrimaryTypeIsNotARestaurantIsExcluded() {
-        Place cinema = place(at("cinema", 100), "OPERATIONAL", "movie_theater", "restaurant", "food");
-        Place mall = place(at("mall", 100), "OPERATIONAL", "shopping_mall", "restaurant");
-        Place bistro = place(at("bistro", 100), "OPERATIONAL", "french_restaurant", "restaurant", "food");
-
-        assertThat(names(filters.apply(List.of(cinema, mall, bistro), NO_CRITERIA, 2500, SATURDAY_NOON)))
-                .containsExactly("bistro");
     }
 
     @Test
@@ -155,57 +133,32 @@ class RestaurantFiltersTest {
                 Map.of("SATURDAY", List.of(new OpeningPeriod("12:00", "14:00"))));
         SearchCriteria named = new SearchCriteria(null, null, "2026-11-28T11:30", null);
 
-        assertThat(filters.apply(List.of(place(soon, "OPERATIONAL", "restaurant")), named, 2500,
+        assertThat(filters.apply(List.of(soon), named, 2500,
                 SATURDAY_NOON.withHour(11).withMinute(30))).isEmpty();
     }
 
-    /** 008 D9 (3): closed and future places are excluded; operational and missing status are kept. */
+    /** A diet the user requires is filtered on what the restaurant states. */
     @Test
-    void closedAndFuturePlacesAreExcludedOperationalAndUnknownStatusAreKept() {
-        List<Place> places = List.of(place(at("operational", 100), "OPERATIONAL", "restaurant"),
-                place(at("unknown", 100), null, "restaurant"),
-                place(at("temporarily", 100), "CLOSED_TEMPORARILY", "restaurant"),
-                place(at("permanently", 100), "CLOSED_PERMANENTLY", "restaurant"),
-                place(at("future", 100), "FUTURE_OPENING", "restaurant"));
+    void restaurantsNotStatingARequiredDietAreExcluded() {
+        SearchCriteria vegetarian = new SearchCriteria("pizza", List.of("vegetarian"), null, null);
+        Restaurant silent = new Restaurant("silent", CENTER, 100, null, null, null, null, null, null, null, "1 rue s",
+                null, null, null, "id", null);
 
-        assertThat(names(filters.apply(places, NO_CRITERIA, 2500, SATURDAY_NOON)))
-                .containsExactly("operational", "unknown");
+        assertThat(names(filters.apply(List.of(at("stating", 100), silent), vegetarian, 2500, SATURDAY_NOON)))
+                .containsExactly("stating");
     }
 
-    /** 008 D6: only restaurant and *_restaurant places are restaurants. */
+    /** Address, radius and unknown hours rules. */
     @Test
-    void placesThatAreNotRestaurantsAreExcluded() {
-        List<Place> places = List.of(place(at("restaurant", 100), "OPERATIONAL", "restaurant", "food"),
-                place(at("thai", 100), "OPERATIONAL", "thai_restaurant"),
-                place(at("cafe", 100), "OPERATIONAL", "cafe", "food"),
-                place(at("bar", 100), "OPERATIONAL", "bar"),
-                place(at("bakery", 100), "OPERATIONAL", "bakery", "store"));
+    void theAddressRadiusAndHoursRulesApply() {
+        List<Restaurant> restaurants = List.of(
+                of("noAddress", null, CENTER, 100, null),
+                of("far", "1 rue far", CENTER, 3000, null),
+                of("unknownHours", "1 rue u", CENTER, 100, null),
+                of("closedNow", "1 rue c", CENTER, 100, Map.of("MONDAY", List.of(new OpeningPeriod("12:00",
+                        "14:00")))));
 
-        assertThat(names(filters.apply(places, NO_CRITERIA, 2500, SATURDAY_NOON)))
-                .containsExactly("restaurant", "thai");
-    }
-
-    /** 008 D8: a diet the user requires is still filtered on what Google states. */
-    @Test
-    void placesNotStatingARequiredDietAreExcluded() {
-        SearchCriteria vegan = new SearchCriteria("pizza", List.of("vegan"), null, null);
-        List<Place> places = List.of(place(at("vegan", 100), "OPERATIONAL", "pizza_restaurant",
-                "vegan_restaurant", "restaurant"), place(at("other", 100), "OPERATIONAL", "pizza_restaurant",
-                "restaurant"));
-
-        assertThat(names(filters.apply(places, vegan, 2500, SATURDAY_NOON))).containsExactly("vegan");
-    }
-
-    /** 008 T10, T23 and SC-005 on Google places: address, radius and unknown hours rules unchanged. */
-    @Test
-    void theExistingRulesStillApplyToGooglePlaces() {
-        List<Place> places = List.of(
-                place(of("noAddress", null, CENTER, 100, null), "OPERATIONAL", "restaurant"),
-                place(of("far", "1 rue far", CENTER, 3000, null), "OPERATIONAL", "restaurant"),
-                place(of("unknownHours", "1 rue u", CENTER, 100, null), "OPERATIONAL", "restaurant"),
-                place(of("closedNow", "1 rue c", CENTER, 100, Map.of("MONDAY", List.of(new OpeningPeriod("12:00",
-                        "14:00")))), "OPERATIONAL", "restaurant"));
-
-        assertThat(names(filters.apply(places, NO_CRITERIA, 2500, SATURDAY_NOON))).containsExactly("unknownHours");
+        assertThat(names(filters.apply(restaurants, NO_CRITERIA, 2500, SATURDAY_NOON)))
+                .containsExactly("unknownHours");
     }
 }

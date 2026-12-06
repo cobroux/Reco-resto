@@ -8,7 +8,7 @@ search:
     # Radius the model may ask for, in meters.
     min-radius-meters: 300
     max-radius-meters: 2500
-    # Longest text sent to Google Text Search, and longest reason or dish shown on a card, in characters.
+    # Longest text sent to the place source, and longest reason or dish shown on a card, in characters.
     max-query-length: 100
     max-reason-length: 120
     # Candidates shown to the model (never fewer than the deck size).
@@ -142,27 +142,6 @@ llm:
 # OpenStreetMap restaurants (spec 009): file built by infra/osm/import.sh; required at startup.
 osm:
   data-file: ${OSM_DATA_FILE:}
-
-# Google Places API (New), spec 008. Each value can be overridden by the GOOGLE_PLACES_* variable of the same name;
-# decisions: specs/008-google-places-source/plan.md "Product owner decisions (2026-11-25)".
-google-places:
-  # Documented endpoint of the Places API (New) (research R1).
-  base-url: ${GOOGLE_PLACES_BASE_URL:https://places.googleapis.com/v1}
-  # Server only, never committed with a value; no default value (FR-013).
-  api-key: ${GOOGLE_PLACES_API_KEY:}
-  # D1: Google is "not answering" after 10 s.
-  timeout-seconds: ${GOOGLE_PLACES_TIMEOUT_SECONDS:10}
-  # D2: one new attempt after 1 s on a Google server error, 429 or timeout; empty means a single attempt.
-  retry-delays-seconds: ${GOOGLE_PLACES_RETRY_DELAYS_SECONDS:1}
-  # D3: places per page of Text Search; up to 3 pages are asked for (2026-12-01).
-  max-results: ${GOOGLE_PLACES_MAX_RESULTS:20}
-  # D16: width of the photos fetched by the backend photo endpoint.
-  photo-max-width-px: ${GOOGLE_PLACES_PHOTO_MAX_WIDTH_PX:800}
-  # Technical (plan): the product is French and France-only.
-  language-code: fr
-  region-code: FR
-  # Development only: a Google answer read from this file instead of calling Google (data NOT real).
-  fixture-file: ${GOOGLE_PLACES_FIXTURE_FILE:}
 
 # Card website enrichment, spec 007. Each value can be overridden by the CARD_ENRICHMENT_* variable of the same name;
 # decisions: specs/007-card-website-enrichment/plan.md "Product owner decisions (2026-11-26)".

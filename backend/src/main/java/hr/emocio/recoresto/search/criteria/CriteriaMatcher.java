@@ -1,13 +1,13 @@
 package hr.emocio.recoresto.search.criteria;
 
-import hr.emocio.recoresto.search.restaurant.Place;
+import hr.emocio.recoresto.search.restaurant.Restaurant;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Component;
 
 /**
  * Checks the diets of the criteria on a place (spec 008 D8, FR-009). What to eat is no longer matched here:
- * Google Text Search finds it from the query (experiment of 2026-11-26).
+ * the place source finds it from the query (experiment of 2026-11-26).
  * <ul>
  * <li>Every diet the user requires must be stated by the place; no diet matches every place.</li>
  * <li>A diet the source never states (for example kosher) matches no place.</li>
@@ -16,10 +16,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class CriteriaMatcher {
 
-    /** Whether the place states every diet of the criteria. */
-    public boolean matches(SearchCriteria criteria, Place place) {
-        List<String> stated = place.restaurant().diets() == null ? List.of()
-                : place.restaurant().diets();
+    /** Whether the restaurant states every diet of the criteria. */
+    public boolean matches(SearchCriteria criteria, Restaurant restaurant) {
+        List<String> stated = restaurant.diets() == null ? List.of() : restaurant.diets();
         return criteria.diets().stream().allMatch(diet -> diet != null
                 && stated.contains(diet.trim().toLowerCase(Locale.ROOT)));
     }
