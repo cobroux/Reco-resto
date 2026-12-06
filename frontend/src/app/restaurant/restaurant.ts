@@ -1,4 +1,4 @@
-import { DataProvider, PhotoAttribution, Position } from '../search/search-result';
+import { DataProvider, Position } from '../search/search-result';
 
 /** Opening range of one day, local time of the restaurant, "HH:mm". A close before open ends after midnight. */
 export interface OpeningRange {
@@ -40,10 +40,6 @@ export interface Restaurant {
   readonly location?: Position;
   /** Website of the restaurant (spec 008). */
   readonly website?: string;
-  /** Authors of the photo, shown with it (spec 008, FR-014). */
-  readonly photoAttributions?: readonly PhotoAttribution[];
-  /** The photo on Google Maps (spec 008). */
-  readonly photoSourceUri?: string;
   /** Data providers to mention with the restaurant (spec 009, FR-013). */
   readonly attributions?: readonly DataProvider[];
   /** Menu shown on the back of the card (spec 004). Absent or empty: no "Menu" section. */

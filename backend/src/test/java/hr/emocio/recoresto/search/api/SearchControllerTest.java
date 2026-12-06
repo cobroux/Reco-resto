@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import hr.emocio.recoresto.search.SearchService;
 import hr.emocio.recoresto.search.criteria.SearchCriteria;
-import hr.emocio.recoresto.search.restaurant.Attribution;
 import hr.emocio.recoresto.search.restaurant.DataProvider;
 import hr.emocio.recoresto.search.restaurant.Restaurant;
 import hr.emocio.recoresto.search.restaurant.SearchResult;
@@ -65,16 +64,15 @@ class SearchControllerTest {
         verify(service).search(new SearchRequest("asiatique", new Position(48.87, 2.33)), true);
     }
 
-    /** 008 FR-011, T32: the new fields are optional additions; every existing field keeps its name. */
+    /** The optional fields are serialized under their contract names; no photo attribution field exists. */
     @Test
-    void theOptionalGoogleFieldsAreSerializedUnderTheirContractNames() throws Exception {
+    void theOptionalFieldsAreSerializedUnderTheirContractNames() throws Exception {
         Restaurant base = open("G");
-        Restaurant google = new Restaurant(base.name(), base.location(), base.distanceMeters(), "Restaurant thaï",
-                List.of("vegetarian"), null, "€€", base.openingHours(), "/api/photos/p1/ph1", null, base.address(),
+        Restaurant full = new Restaurant(base.name(), base.location(), base.distanceMeters(), "Restaurant thaï",
+                List.of("vegetarian"), null, "€€", base.openingHours(), "https://example.test/photo.jpg", null, base.address(),
                 "01 23 45 67 89", null, "https://example.test/g", "p1",
-                List.of(new Attribution("Author", "https://example.test/author")), "https://example.test/photo",
                 List.of(new DataProvider("Provider", "https://example.test/provider")));
-        when(service.search(any(), eq(false))).thenReturn(new SearchResult(criteria, List.of(google), null));
+        when(service.search(any(), eq(false))).thenReturn(new SearchResult(criteria, List.of(full), null));
 
         mockMvc.perform(post("/api/search").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"sentence\":\"thaï\"}"))
@@ -86,20 +84,19 @@ class SearchControllerTest {
                 .andExpect(jsonPath("$.deck[0].diets[0]").value("vegetarian"))
                 .andExpect(jsonPath("$.deck[0].priceLevel").value("€€"))
                 .andExpect(jsonPath("$.deck[0].openingHours.MONDAY[0].opens").value("00:00"))
-                .andExpect(jsonPath("$.deck[0].photoUrl").value("/api/photos/p1/ph1"))
+                .andExpect(jsonPath("$.deck[0].photoUrl").value("https://example.test/photo.jpg"))
                 .andExpect(jsonPath("$.deck[0].address").value("1 rue G"))
                 .andExpect(jsonPath("$.deck[0].phone").value("01 23 45 67 89"))
                 .andExpect(jsonPath("$.deck[0].website").value("https://example.test/g"))
                 .andExpect(jsonPath("$.deck[0].placeId").value("p1"))
-                .andExpect(jsonPath("$.deck[0].photoAttributions[0].displayName").value("Author"))
-                .andExpect(jsonPath("$.deck[0].photoAttributions[0].uri").value("https://example.test/author"))
-                .andExpect(jsonPath("$.deck[0].photoSourceUri").value("https://example.test/photo"))
+                .andExpect(jsonPath("$.deck[0].photoAttributions").doesNotExist())
+                .andExpect(jsonPath("$.deck[0].photoSourceUri").doesNotExist())
                 .andExpect(jsonPath("$.deck[0].attributions[0].provider").value("Provider"))
                 .andExpect(jsonPath("$.deck[0].attributions[0].providerUri").value("https://example.test/provider"));
     }
 
     @Test
-    void absentGoogleFieldsAreOmitted() throws Exception {
+    void absentOptionalFieldsAreOmitted() throws Exception {
         when(service.search(any(), eq(false))).thenReturn(new SearchResult(criteria, List.of(open("A")), null));
 
         mockMvc.perform(post("/api/search").contentType(MediaType.APPLICATION_JSON)
@@ -108,8 +105,6 @@ class SearchControllerTest {
                 .andExpect(jsonPath("$.deck[0].reason").doesNotExist())
                 .andExpect(jsonPath("$.deck[0].website").doesNotExist())
                 .andExpect(jsonPath("$.deck[0].placeId").doesNotExist())
-                .andExpect(jsonPath("$.deck[0].photoAttributions").doesNotExist())
-                .andExpect(jsonPath("$.deck[0].photoSourceUri").doesNotExist())
                 .andExpect(jsonPath("$.deck[0].attributions").doesNotExist());
     }
 
@@ -142,11 +137,11 @@ class SearchControllerTest {
                 .andExpect(jsonPath("$.code").value("NOT_UNDERSTOOD"));
     }
 
-    /** 008 T33-T37: any Google failure is 503 SERVICE_UNAVAILABLE ("Réessayer"). */
+    /** Any place source failure is 503 SERVICE_UNAVAILABLE ("Réessayer"). */
     @Test
     void aSourceFailureIsServiceUnavailable() throws Exception {
         when(service.search(any(), eq(false)))
-                .thenThrow(new SearchException(SearchErrorCode.SERVICE_UNAVAILABLE, "Google Places is unavailable"));
+                .thenThrow(new SearchException(SearchErrorCode.SERVICE_UNAVAILABLE, "The place source is unavailable"));
 
         mockMvc.perform(post("/api/search").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"sentence\":\"thaï à Opéra\"}"))
@@ -154,9 +149,9 @@ class SearchControllerTest {
                 .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
     }
 
-    /** 008 T38: Google found nothing, the 002 "no result" outcome. */
+    /** The source found nothing, the 002 "no result" outcome. */
     @Test
-    void anEmptyGoogleAnswerIsNoResult() throws Exception {
+    void anEmptySourceAnswerIsNoResult() throws Exception {
         when(service.search(any(), eq(false)))
                 .thenThrow(new SearchException(SearchErrorCode.NO_RESULT, "No restaurant matches the search"));
 

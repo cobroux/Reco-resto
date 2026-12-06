@@ -14,12 +14,11 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /**
- * Keeps only restaurants that can be offered: with an address (a route must be possible), within the radius, and not
- * known to be closed at the targeted moment (for now: or opening within the hour). A restaurant whose distance is unknown is excluded because the radius
- * cannot be confirmed. One whose opening hours are unknown is kept (decision of 2026-11-25, a deviation from spec
- * 002 FR-007 to report in the PR: the model often leaves the hours out or gives a single day; confirmed for Google by
- * spec 008 D9 (1)). Spec 008 adds, on the place: a restaurant type (D6), a business status that is not closed
- * or future (D9 (3)), and the diets the user requires ({@link CriteriaMatcher}).
+ * Keeps only restaurants that can be offered: with an address (a route must be possible), within the radius, not
+ * known to be closed at the targeted moment (for now: or opening within the hour), and stating the diets the user
+ * requires ({@link CriteriaMatcher}). A restaurant whose distance is unknown is excluded because the radius cannot be
+ * confirmed. One whose opening hours are unknown is kept (decision of 2026-11-25, a deviation from spec 002 FR-007 to
+ * report in the PR: the model often leaves the hours out or gives a single day).
  */
 @Component
 public class RestaurantFilters {
@@ -33,13 +32,10 @@ public class RestaurantFilters {
         this.matcher = matcher;
     }
 
-    public List<Restaurant> apply(List<Place> places, SearchCriteria criteria, double radiusMeters,
+    public List<Restaurant> apply(List<Restaurant> restaurants, SearchCriteria criteria, double radiusMeters,
             ZonedDateTime moment) {
-        return places.stream()
-                .filter(Place::isRestaurant)
-                .filter(place -> !place.closed())
-                .filter(place -> matcher.matches(criteria, place))
-                .map(Place::restaurant)
+        return restaurants.stream()
+                .filter(restaurant -> matcher.matches(criteria, restaurant))
                 .filter(this::hasAddress)
                 .filter(restaurant -> isWithin(restaurant, radiusMeters))
                 .filter(restaurant -> isOpen(restaurant, moment)

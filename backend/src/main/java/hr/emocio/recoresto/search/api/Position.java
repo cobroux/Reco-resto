@@ -25,8 +25,8 @@ public record Position(double latitude, double longitude) {
     }
 
     /**
-     * The smallest latitude/longitude rectangle holding the circle of this center and radius (Google Text Search
-     * restricts a search to a rectangle only). Its corners are outside the circle: the radius filter removes them.
+     * The smallest latitude/longitude rectangle holding the circle of this center and radius (a place source may
+     * restrict a search to a rectangle only). Its corners are outside the circle: the radius filter removes them.
      * Kept on Earth: latitudes within -90..90; when the circle reaches a pole, every longitude.
      */
     public Box boundingBox(double radiusMeters) {

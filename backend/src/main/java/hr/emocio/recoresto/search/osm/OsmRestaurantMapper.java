@@ -52,7 +52,7 @@ class OsmRestaurantMapper {
         return Optional.of(new Restaurant(name, location, null, cut(text(tags.path("cuisine"))),
                 diets.isEmpty() ? null : diets, null, null,
                 OsmOpeningHours.parse(text(tags.path("opening_hours"))), null, null, address(tags, location),
-                firstText(tags, "phone", "contact:phone"), null, website, type + "/" + id.asLong(), null, null,
+                firstText(tags, "phone", "contact:phone"), null, website, type + "/" + id.asLong(),
                 ATTRIBUTIONS));
     }
 

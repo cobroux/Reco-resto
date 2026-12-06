@@ -4,7 +4,7 @@ Application web mobile de recommandation de restaurants : recherche en langage n
 
 ## Stack et arborescence
 
-- `backend/` : Java 21, Spring Boot 4.1.1, Maven, package `hr.emocio.recoresto` (Google Places, LLM). Pas de base de données.
+- `backend/` : Java 21, Spring Boot 4.1.1, Maven, package `hr.emocio.recoresto` (fichier OpenStreetMap importé, LLM). Pas de base de données.
 - `frontend/` : Angular 22, Vitest, MapLibre.
 - `specs/<NNN>-<feature>/` : documents Spec Kit. `.specify/` : templates et constitution.
 - `.claude/agents/` : l'équipe. `.claude/skills/` : Spec Kit (`/speckit-*`).

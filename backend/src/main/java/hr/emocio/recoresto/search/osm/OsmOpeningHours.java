@@ -47,7 +47,7 @@ final class OsmOpeningHours {
     }
 
     /**
-     * A closing before the opening is past midnight: as in the Google hours, the day ends at "00:00" and the rest goes
+     * A closing before the opening is past midnight: the day ends at "00:00" and the rest goes
      * to the next day. Done after every rule, so that the next day's own rule does not erase it.
      */
     private static Map<String, List<OpeningPeriod>> splitAtMidnight(Map<String, List<OpeningPeriod>> week) {

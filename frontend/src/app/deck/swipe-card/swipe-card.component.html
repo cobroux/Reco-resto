@@ -126,22 +126,9 @@
         </a>
       }
       <!-- Spec 009, FR-013 (position of spec 008, D15): bottom-right, left of the flip button, so the top-left corner stays free for the website link of spec 007. -->
-      @if (restaurant().attributions?.length || restaurant().photoAttributions?.length) {
+      @if (restaurant().attributions?.length) {
         <div class="attribution" data-testid="attribution">
           <app-data-attributions [providers]="restaurant().attributions" />
-          @if (restaurant().photoAttributions?.length) {
-            <span class="authors" data-testid="photo-authors">
-              @for (author of restaurant().photoAttributions; track $index) {
-                @if (author.uri) {
-                  <a [href]="author.uri" target="_blank" rel="noopener noreferrer">{{
-                    author.displayName
-                  }}</a>
-                } @else {
-                  <span>{{ author.displayName }}</span>
-                }
-              }
-            </span>
-          }
         </div>
       }
       <button

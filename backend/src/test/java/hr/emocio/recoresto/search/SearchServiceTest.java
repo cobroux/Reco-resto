@@ -22,7 +22,6 @@ import hr.emocio.recoresto.search.criteria.CriteriaMatcher;
 import hr.emocio.recoresto.search.criteria.MomentResolver;
 import hr.emocio.recoresto.search.llm.LlmChatClient;
 import hr.emocio.recoresto.search.restaurant.DeckSelector;
-import hr.emocio.recoresto.search.restaurant.Place;
 import hr.emocio.recoresto.search.restaurant.PlaceQuery;
 import hr.emocio.recoresto.search.restaurant.PlaceSource;
 import hr.emocio.recoresto.search.restaurant.Restaurant;
@@ -77,7 +76,7 @@ class SearchServiceTest {
         when(source.search(any())).thenReturn(places(count));
     }
 
-    private List<Place> places(int count) {
+    private List<Restaurant> places(int count) {
         return IntStream.rangeClosed(1, count).mapToObj(i -> {
             Position location = new Position(48.8700 + i * 0.0009, 2.33);
             return place("p" + i, "Resto " + i, location, (int) Math.round(HERE.distanceMetersTo(location)),
@@ -321,8 +320,8 @@ class SearchServiceTest {
     @Test
     void theCandidatesHoldNoRatingReviewSummaryNorPrice() {
         Restaurant restaurant = new Restaurant("A", HERE, 100, "pizza", List.of("vegan"), null, "moderate", null,
-                null, null, "1 rue X", null, null, null, "p1", null, null, null);
-        when(source.search(any())).thenReturn(List.of(new Place(restaurant, true, false, 4.5, 12, "Bon")));
+                null, null, "1 rue X", null, null, null, "p1", null);
+        when(source.search(any())).thenReturn(List.of(restaurant));
         when(llm.chat(anyList(), anyList())).thenReturn(toolCall("{\"query\":\"a\"}"), answer("{\"picks\":[]}"));
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<Object>> messages = ArgumentCaptor.forClass(List.class);
@@ -387,14 +386,14 @@ class SearchServiceTest {
         assertThat(names(search("a"))).containsExactly("A");
     }
 
-    private static Place place(String id, String name) {
+    private static Restaurant place(String id, String name) {
         return place(id, name, HERE, 100, "1 rue X");
     }
 
-    private static Place place(String id, String name, Position location, int distance, String address) {
+    private static Restaurant place(String id, String name, Position location, int distance, String address) {
         Restaurant restaurant = new Restaurant(name, location, distance, null, null, null, null, null, null, null,
-                address, null, null, null, id, null, null, null);
-        return new Place(restaurant, true, false, null, 0, null);
+                address, null, null, null, id, null);
+        return restaurant;
     }
 
     @Test

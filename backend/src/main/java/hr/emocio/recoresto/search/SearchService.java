@@ -11,7 +11,6 @@ import hr.emocio.recoresto.search.criteria.SearchCriteria;
 import hr.emocio.recoresto.search.llm.JsonAnswers;
 import hr.emocio.recoresto.search.llm.LlmChatClient;
 import hr.emocio.recoresto.search.restaurant.DeckSelector;
-import hr.emocio.recoresto.search.restaurant.Place;
 import hr.emocio.recoresto.search.restaurant.PlaceQuery;
 import hr.emocio.recoresto.search.restaurant.PlaceSource;
 import hr.emocio.recoresto.search.restaurant.Restaurant;
@@ -245,12 +244,12 @@ public class SearchService {
         SearchCriteria criteria = new SearchCriteria(query, diets, openAt == null ? "now" : openAt,
                 (int) Math.round(radius));
 
-        List<Place> found = source.search(new PlaceQuery(query, position, radius, cuisines));
-        Map<String, Place> placesById = new LinkedHashMap<>();
-        for (Place place : found) {
-            String id = place.restaurant().placeId();
+        List<Restaurant> found = source.search(new PlaceQuery(query, position, radius, cuisines));
+        Map<String, Restaurant> placesById = new LinkedHashMap<>();
+        for (Restaurant restaurant : found) {
+            String id = restaurant.placeId();
             if (id != null) {
-                placesById.putIfAbsent(id, place);
+                placesById.putIfAbsent(id, restaurant);
             }
         }
         // The order of the source is kept: the deck and the model see only the first candidates.

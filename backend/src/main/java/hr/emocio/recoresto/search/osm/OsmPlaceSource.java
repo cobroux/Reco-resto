@@ -3,7 +3,6 @@ package hr.emocio.recoresto.search.osm;
 import hr.emocio.recoresto.search.api.Position;
 import hr.emocio.recoresto.search.config.OsmProperties;
 import hr.emocio.recoresto.search.config.ToolSearchProperties;
-import hr.emocio.recoresto.search.restaurant.Place;
 import hr.emocio.recoresto.search.restaurant.PlaceQuery;
 import hr.emocio.recoresto.search.restaurant.PlaceSource;
 import hr.emocio.recoresto.search.restaurant.Restaurant;
@@ -58,7 +57,7 @@ public class OsmPlaceSource implements PlaceSource {
      * the query first, then nearest first.
      */
     @Override
-    public List<Place> search(PlaceQuery query) {
+    public List<Restaurant> search(PlaceQuery query) {
         Position center = query.center();
         Position.Box box = center.boundingBox(query.radiusMeters());
         List<String> words = Arrays.stream(words(query.text()).split(" "))
@@ -79,8 +78,7 @@ public class OsmPlaceSource implements PlaceSource {
         Map<Restaurant, Boolean> named = new IdentityHashMap<>();
         found.forEach(restaurant -> named.put(restaurant, nameHolds(restaurant, words)));
         Comparator<Restaurant> namedFirst = Comparator.comparing(restaurant -> !named.get(restaurant));
-        return found.stream().sorted(namedFirst.thenComparing(Restaurant::distanceMeters))
-                .map(restaurant -> new Place(restaurant, true, false, null, 0, null)).toList();
+        return found.stream().sorted(namedFirst.thenComparing(Restaurant::distanceMeters)).toList();
     }
 
     /** Any cuisine when none is asked; else the tag lists one of them, or the name starts a word with one of its terms. */

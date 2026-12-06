@@ -9,13 +9,7 @@ export interface OpeningPeriod {
   readonly closes: string;
 }
 
-/** Author of a Google photo (spec 008, Google `authorAttributions`). */
-export interface PhotoAttribution {
-  readonly displayName: string;
-  readonly uri?: string;
-}
-
-/** Third-party data provider Google requires to show with a place (spec 008, Google `attributions`). */
+/** Data provider credited with a place (OpenStreetMap contributors). */
 export interface DataProvider {
   readonly provider: string;
   readonly providerUri?: string;
@@ -43,13 +37,9 @@ export interface Restaurant {
   readonly phone?: string;
   /** Spec 008: website of the restaurant. */
   readonly website?: string;
-  /** Spec 008: Google place identifier. */
+  /** Place identifier. */
   readonly placeId?: string;
-  /** Spec 008: authors of the photo. */
-  readonly photoAttributions?: readonly PhotoAttribution[];
-  /** Spec 008: the photo on Google Maps. */
-  readonly photoSourceUri?: string;
-  /** Spec 008: data providers to mention with the restaurant. */
+  /** Data providers to mention with the restaurant. */
   readonly attributions?: readonly DataProvider[];
   readonly menu?: readonly MenuItem[];
   /** Why the model picked this restaurant (tool-calling search). */

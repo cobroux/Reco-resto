@@ -6,7 +6,6 @@ import hr.emocio.recoresto.search.api.Position;
 import hr.emocio.recoresto.search.criteria.CriteriaMatcher;
 import hr.emocio.recoresto.search.criteria.SearchCriteria;
 import hr.emocio.recoresto.search.restaurant.OpeningPeriod;
-import hr.emocio.recoresto.search.restaurant.Place;
 import hr.emocio.recoresto.search.restaurant.Restaurant;
 import hr.emocio.recoresto.search.restaurant.RestaurantFilters;
 import java.time.ZoneId;
@@ -100,11 +99,10 @@ class OsmOpeningHoursTest {
     @Test
     void aRestaurantOpenPastMidnightIsKeptTheNextNight() {
         Restaurant restaurant = new Restaurant("A", new Position(48.87, 2.33), 100, null, null, null, null,
-                OsmOpeningHours.parse("Fr 18:00-02:00"), null, null, "1 rue X", null, null, null, "node/1", null, null,
-                null);
+                OsmOpeningHours.parse("Fr 18:00-02:00"), null, null, "1 rue X", null, null, null, "node/1", null);
 
         assertThat(new RestaurantFilters(new CriteriaMatcher()).apply(
-                List.of(new Place(restaurant, true, false, null, 0, null)),
+                List.of(restaurant),
                 new SearchCriteria(null, null, "2026-12-05T01:00", null), 2500,
                 ZonedDateTime.of(2026, 12, 5, 1, 0, 0, 0, ZoneId.of("Europe/Paris")))).containsExactly(restaurant);
     }
@@ -158,9 +156,9 @@ class OsmOpeningHoursTest {
 
         ZonedDateTime saturdayAtOnePm = ZonedDateTime.of(2026, 12, 5, 13, 0, 0, 0, ZoneId.of("Europe/Paris"));
         Restaurant restaurant = new Restaurant("A", new Position(48.87, 2.33), 100, null, null, null, null, hours,
-                null, null, "1 rue X", null, null, null, "node/1", null, null, null);
+                null, null, "1 rue X", null, null, null, "node/1", null);
         assertThat(new RestaurantFilters(new CriteriaMatcher()).apply(
-                List.of(new Place(restaurant, true, false, null, 0, null)),
+                List.of(restaurant),
                 new SearchCriteria(null, null, "2026-12-05T13:00", null), 2500, saturdayAtOnePm)).isEmpty();
     }
 

@@ -13,7 +13,7 @@ Hébergeur : [nom, adresse et contact à compléter ; aucun hébergement à ce j
 | Donnée | Pourquoi | Destinataire |
 |---|---|---|
 | Phrase de recherche | comprendre la demande | modèle Amazon Nova Lite, via un relais hébergé sur AWS (région eu-west-3) |
-| Position (si autorisée) | trouver des restaurants proches | Google Places |
+| Position (si autorisée) | trouver des restaurants proches | aucun tiers : recherche dans un fichier OpenStreetMap hébergé avec l'application |
 | Position (si autorisée) | itinéraire à pied | routing.openstreetmap.de |
 | Adresse IP | afficher la carte | OpenFreeMap |
 | Adresse IP | afficher les photos | sites des restaurants |
@@ -25,6 +25,10 @@ L'application n'utilise ni compte, ni cookie, ni stockage dans le navigateur.
 
 - Base légale proposée : intérêt légitime pour la recherche et la sécurité, consentement pour la position.
 - Durée de conservation des journaux : 30 jours. Pas encore appliquée : à configurer chez l'hébergeur (la rotation Docker se règle en taille, pas en durée).
-- Transferts hors de l'Union européenne (Google, région d'exécution du modèle) : [à vérifier].
+- Transferts hors de l'Union européenne (région d'exécution du modèle) : [à vérifier].
 - Conditions du relais LLM (qui l'exploite, conserve-t-il les phrases ?) : [à vérifier].
 - Droits : accès, rectification, effacement, opposition via l'adresse de contact ; réclamation possible auprès de la CNIL.
+
+## Sources de données
+
+Restaurants : © OpenStreetMap contributors, licence ODbL (https://www.openstreetmap.org/copyright).
