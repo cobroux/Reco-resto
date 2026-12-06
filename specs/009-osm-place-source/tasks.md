@@ -86,9 +86,9 @@
 
 **Dépend de** : #13. Pas de test automatisé : la vérification est la procédure elle-même.
 
-- [ ] T035 [US4] Dans `docker-compose.yml` : monter `./osm/restaurants.geojsonseq.gz` en `/data/restaurants.geojsonseq.gz:ro` et définir `OSM_DATA_FILE` (Q6) ; vérifier `-Xmx384m`
-- [ ] T036 [P] [US4] Décrire dans `docs/deployment.md` la copie du fichier et sa mise à jour (redémarrage, sans reconstruire l'image)
-- [ ] T037 [US4] En local : suivre la procédure avec un second fichier, vérifier la nouvelle date dans les journaux sans reconstruction ; 10 recherches puis `docker stats --no-stream` (SC-004, < 600 Mo), mesure notée dans `docs/deployment.md`
+- [x] T035 [US4] Dans `docker-compose.yml` : monter `./osm/restaurants.geojsonseq.gz` en `/data/restaurants.geojsonseq.gz:ro` et définir `OSM_DATA_FILE` (Q6) ; vérifier `-Xmx384m`
+- [x] T036 [P] [US4] Décrire dans `docs/deployment.md` la copie du fichier et sa mise à jour (redémarrage, sans reconstruire l'image)
+- [x] T037 [US4] En local : suivre la procédure avec un second fichier, vérifier la nouvelle date dans les journaux sans reconstruction ; 10 recherches puis `docker stats --no-stream` (SC-004, < 600 Mo), mesure notée dans `docs/deployment.md`
 
 ## Phase 7 : #18, retrait de Google (US1, US2)
 

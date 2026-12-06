@@ -9,6 +9,16 @@ services:
     environment:
       # The instance has 1 GiB of RAM: cap the JVM heap.
       JAVA_TOOL_OPTIONS: -Xmx384m
+      # Restaurant file read at startup (docs/deployment.md, "Restaurant data").
+      OSM_DATA_FILE: /data/restaurants.geojsonseq.gz
+    volumes:
+      # Long syntax: a missing file makes `up` fail instead of creating an empty directory.
+      - type: bind
+        source: ./osm/restaurants.geojsonseq.gz
+        target: /data/restaurants.geojsonseq.gz
+        read_only: true
+        bind:
+          create_host_path: false
     # No published port: only the frontend (nginx) reaches the backend.
 
   frontend:
