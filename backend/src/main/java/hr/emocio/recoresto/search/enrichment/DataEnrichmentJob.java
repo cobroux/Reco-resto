@@ -107,6 +107,9 @@ public final class DataEnrichmentJob {
         } catch (FetchException e) {
             log.info("robots.txt unreadable ({}), site left alone: {}", e.outcome(), first.getHost());
             return;
+        } catch (RuntimeException e) {
+            log.warn("Site skipped after an unexpected failure ({}): {}", e.getClass().getSimpleName(), first.getHost());
+            return;
         }
         for (int i = 0; i < site.size(); i++) {
             WebsiteAddress address = site.get(i);
@@ -116,9 +119,15 @@ public final class DataEnrichmentJob {
                 skipped.incrementAndGet();
                 continue;
             }
-            CardEnrichment enrichment = service.enrich(address);
-            if (enrichment.photoUrl() != null || enrichment.openingHours() != null) {
-                found.put(address.uri().toString(), enrichment);
+            try {
+                CardEnrichment enrichment = service.enrich(address);
+                if (enrichment.photoUrl() != null || enrichment.openingHours() != null) {
+                    found.put(address.uri().toString(), enrichment);
+                }
+            } catch (RuntimeException e) {
+                // One odd site must not cost the whole pass (30 000 sites, ~25 min).
+                log.warn("Site skipped after an unexpected failure ({}): {}", e.getClass().getSimpleName(),
+                        address.uri().getHost());
             }
             if (i < site.size() - 1 && !pause.isZero()) {
                 try {

@@ -116,6 +116,28 @@ class DataEnrichmentJobTest {
     }
 
     @Test
+    void aSiteThatFailsUnexpectedlyIsSkippedAndTheOthersAreStillRead() throws Exception {
+        site.html("/ok", PAGE).image("/salle.jpg");
+        CardEnrichmentService flaky = org.mockito.Mockito.mock(CardEnrichmentService.class);
+        org.mockito.Mockito.when(flaky.enrich(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
+            if (call.<WebsiteAddress>getArgument(0).uri().getPath().equals("/boom")) {
+                throw new IllegalStateException("boom");
+            }
+            return CardEnrichment.photo(site.url("/salle.jpg").toString(), EnrichmentOutcome.SHARING_IMAGE);
+        });
+        SafeWebFetcher fetcher = new SafeWebFetcher(properties, SafeWebFetcher::resolve,
+                address -> address.isLoopbackAddress() || SafeWebFetcher.isPublic(address));
+        DataEnrichmentJob tolerant = new DataEnrichmentJob(flaky, fetcher, properties, Duration.ZERO, 2);
+        Path out = dir.resolve("out.gz");
+
+        DataEnrichmentJob.Counts counts = tolerant.run(
+                input(feature(1, site.url("/boom").toString()), feature(2, site.url("/ok").toString())), out, 0);
+
+        assertThat(counts.photos()).isEqualTo(1);
+        assertThat(read(out).get(2)).contains("reco:photo");
+    }
+
+    @Test
     void theLimitCapsTheNumberOfWebsitesRead() throws Exception {
         site.html("/a", PAGE).html("/b", PAGE).image("/salle.jpg");
         Path out = dir.resolve("out.gz");
