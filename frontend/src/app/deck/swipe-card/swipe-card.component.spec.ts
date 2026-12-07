@@ -234,6 +234,43 @@ describe('SwipeCardComponent', () => {
     });
   });
 
+  describe('cuisine photo, when nothing better exists', () => {
+    it('replaces the tablecloth with the photo of the cuisine', async () => {
+      await create({ ...BARE, cuisine: 'pizza' });
+
+      expect(root.querySelector('img.photo')?.getAttribute('src')).toBe('/cuisines/pizza.jpg');
+      expect(root.querySelector('[data-testid="tablecloth"]')).toBeNull();
+    });
+
+    it('keeps the tablecloth for a cuisine without photo', async () => {
+      await create(BARE);
+
+      expect(root.querySelector('[data-testid="tablecloth"]')).not.toBeNull();
+    });
+
+    it('is replaced by the restaurant photo and by the website photo', async () => {
+      await create({ ...FULL, cuisine: 'pizza' });
+      expect(root.querySelector('img.photo')?.getAttribute('src')).toBe('stub/restaurant.svg');
+
+      await create({ ...BARE, cuisine: 'pizza' });
+      fixture.componentRef.setInput('enrichment', { url: 'https://cdn.example/salle.jpg' });
+      await fixture.whenStable();
+      expect(root.querySelector('img.photo')?.getAttribute('src')).toBe('https://cdn.example/salle.jpg');
+    });
+
+    it('credits the photo on the back of the card only', async () => {
+      await create({ ...BARE, cuisine: 'pizza', attributions: [OSM] });
+      expect(root.querySelector('[data-testid="attribution"]')?.textContent).not.toContain('Wikimedia');
+
+      (root.querySelector('.flip-btn') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      const back = root.querySelector('.back-attribution');
+      expect(back?.textContent).toContain('OpenStreetMap');
+      expect(back?.textContent).toContain('Wikimedia Commons');
+    });
+  });
+
   describe('website photo (spec 007, T5, T8, T9, T10, T21, PO-12)', () => {
     const ENRICHED = { url: 'https://cdn.example/salle.jpg' };
 

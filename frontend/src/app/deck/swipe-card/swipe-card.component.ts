@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { EnrichedPhoto } from '../../enrichment/card-enrichment';
 import { DataAttributionsComponent } from '../../restaurant/data-attributions/data-attributions.component';
+import { cuisinePhoto } from '../../restaurant/cuisine-photo';
 import { OpeningRange, Restaurant } from '../../restaurant/restaurant';
 import { DECK_TEXTS } from '../deck.texts';
 import { formatDistance } from '../format/distance';
@@ -80,7 +81,14 @@ export class SwipeCardComponent {
   /** Effective photo (spec 007 data-model): the data-source photo always wins over the website one. */
   private readonly shownPhoto = computed<EnrichedPhoto | undefined>(() => {
     const url = this.restaurant().photoUrl;
-    return url ? { url } : this.enrichment();
+    return url ? { url } : (this.enrichment() ?? this.cuisinePhoto());
+  });
+  /** Photo of the cuisine, used only when the restaurant and its website give none. */
+  private readonly cuisinePhoto = computed(() => cuisinePhoto(this.restaurant().cuisine));
+  /** Credits of the back of the card: the data providers, then the cuisine photo when it is the one shown. */
+  protected readonly backCredits = computed(() => {
+    const credit = this.shownPhoto() === this.cuisinePhoto() ? this.cuisinePhoto()?.credit : undefined;
+    return [...(this.restaurant().attributions ?? []), ...(credit ? [credit] : [])];
   });
   protected readonly photo = computed(() => {
     const url = this.shownPhoto()?.url;
