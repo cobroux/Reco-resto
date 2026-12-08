@@ -12,9 +12,10 @@ import java.util.Map;
  * @param sharingImage the declared sharing image, resolved (absolute http/https); null when none (PO-5)
  * @param candidates the page images, in page order (FR-004 step 1, PO-3)
  * @param openingHours the hours declared in the page JSON-LD; empty when none
+ * @param hoursText the part of the page text that may hold the hours, for {@link HoursFromText}; null when none
  */
 public record WebsitePage(URI finalUrl, String sharingImage, List<ImageCandidate> candidates,
-        Map<String, List<OpeningPeriod>> openingHours) {
+        Map<String, List<OpeningPeriod>> openingHours, String hoursText) {
 
     public WebsitePage {
         candidates = List.copyOf(candidates);

@@ -104,6 +104,10 @@ The last line gives the data date and the number of restaurants. The backend doe
 
 Measured on 2026-12-05 in Docker on an ARM64 Mac (not on a server), France file of 2026-12-03 (89 884 restaurants), `-Xmx384m`, after 10 searches of 2.5 km radius in large French cities: **323 MiB** (`docker stats --no-stream`; process peak 335 MiB), under the 600 MB limit. The language model was a local stub: its real answers are not part of this measure.
 
+## Hours read on restaurant websites
+
+When a card's website declares no hours, the backend asks the language model to read them in the page text (about 250 tokens per site). What it reads is kept in `HOURS_CACHE_FILE` (one JSON line per site, 90 days if found, 30 days if none), so a site is not read twice. Without the variable the entries stay in memory only. Keep the file on a volume that survives deploys; it can be deleted at any time, the sites are then read again. The offline data enrichment (`enrich-data`) never calls the model.
+
 ## Known limits
 
 - The DuckDNS name is hard-coded in `docker-compose.yml` (Caddy `--from`); changing the name means editing it there and in `deploy.yml` (smoke test).

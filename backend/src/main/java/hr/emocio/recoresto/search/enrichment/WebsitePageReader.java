@@ -51,7 +51,7 @@ public class WebsitePageReader {
             throw new UncheckedIOException(e);
         }
         return new WebsitePage(page.finalUrl(), sharingImage(document), candidates(document),
-                WebsiteOpeningHours.read(document));
+                WebsiteOpeningHours.read(document), WebsiteHoursText.read(document));
     }
 
     private static String sharingImage(Document document) {
