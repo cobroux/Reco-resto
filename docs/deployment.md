@@ -104,6 +104,16 @@ The last line gives the data date and the number of restaurants. The backend doe
 
 Measured on 2026-12-05 in Docker on an ARM64 Mac (not on a server), France file of 2026-12-03 (89 884 restaurants), `-Xmx384m`, after 10 searches of 2.5 km radius in large French cities: **323 MiB** (`docker stats --no-stream`; process peak 335 MiB), under the 600 MB limit. The language model was a local stub: its real answers are not part of this measure.
 
+### Closed restaurants (optional)
+
+OpenStreetMap still lists restaurants that have closed (about 12 % of a sample of 60 with a SIRET tag). `infra/osm/drop_closed.py` asks the Sirene register (free API, no key) about each restaurant that carries a `ref:FR:SIRET` tag (36 % of the file) and drops the ones whose establishment is closed:
+
+```
+python3 infra/osm/drop_closed.py restaurants.geojsonseq.gz restaurants.verified.geojsonseq.gz --cache sirene-cache.jsonl
+```
+
+About 90 minutes for France (6 requests per second). The cache file keeps what Sirene said, so an interrupted run resumes. Restaurants without a SIRET, or whose SIRET Sirene does not answer for, stay. A restaurant taken over by a new owner changes SIRET: check a sample of the dropped names before deploying the file. Test: `cd infra/osm && python3 -m unittest drop_closed_test`.
+
 ## Hours read on restaurant websites
 
 When a card's website declares no hours, the backend asks the language model to read them in the page text (about 250 tokens per site). What it reads is kept in `HOURS_CACHE_FILE` (one JSON line per site, 90 days if found, 30 days if none), so a site is not read twice. Without the variable the entries stay in memory only. Keep the file on a volume that survives deploys; it can be deleted at any time, the sites are then read again. The offline data enrichment (`enrich-data`) never calls the model.
