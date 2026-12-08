@@ -120,6 +120,9 @@ public class CardEnrichmentService {
             return Result.none(e.outcome());
         }
         WebsitePage page = reader.read(fetched);
+        if (page.hijacked()) {
+            return Result.none(EnrichmentOutcome.NO_IMAGE);
+        }
         Result photo = photoOf(page, deadline);
         Map<String, List<OpeningPeriod>> hours = page.openingHours();
         if (hours.isEmpty() && hoursFromText != null) {

@@ -50,8 +50,11 @@ public class WebsitePageReader {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        if (SpamPage.test(document)) {
+            return WebsitePage.hijacked(page.finalUrl());
+        }
         return new WebsitePage(page.finalUrl(), sharingImage(document), candidates(document),
-                WebsiteOpeningHours.read(document), WebsiteHoursText.read(document));
+                WebsiteOpeningHours.read(document), WebsiteHoursText.read(document), false);
     }
 
     private static String sharingImage(Document document) {
