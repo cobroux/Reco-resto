@@ -113,5 +113,21 @@ class PrefetchTest(unittest.TestCase):
             self.assertEqual(drop_closed.load_cache(cache), {"22222222222222": "A", "11111111111111": "F"})
 
 
+    def test_a_failing_request_does_not_stop_the_others(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "in.gz"
+            with gzip.open(source, "wb") as f:
+                f.write(HEADER + record("A", "11111111111111") + record("B", "22222222222222"))
+
+            def status(siret):
+                if siret == "11111111111111":
+                    raise OSError("timed out")
+                return "F"
+
+            answers = drop_closed.prefetch(source, status, Path(directory) / "cache.jsonl", workers=2, pause=0)
+
+            self.assertEqual(answers, {"22222222222222": "F"})
+
+
 if __name__ == "__main__":
     unittest.main()

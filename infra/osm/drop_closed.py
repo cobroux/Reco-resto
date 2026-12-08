@@ -40,7 +40,7 @@ def sirene_status(siret):
             if e.code != 429:
                 return "?"
             time.sleep(5 * (attempt + 1))
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        except (OSError, json.JSONDecodeError):  # network failure; socket.timeout is not a TimeoutError before Python 3.10
             time.sleep(2 * (attempt + 1))
     else:
         return "?"
@@ -97,7 +97,11 @@ def prefetch(source, status, cache_path, workers=5, pause=PAUSE_SECONDS):
             slot = max(next_slot[0], now)
             next_slot[0] = slot + pause
         time.sleep(max(0.0, slot - now))
-        state = status(siret)
+        try:
+            state = status(siret)
+        except Exception as error:  # one failing request must not stop the 30 000 others
+            print(f"{siret}: {type(error).__name__}", file=sys.stderr)
+            state = "?"
         with lock:
             if state in ("A", "F"):
                 answers[siret] = state
