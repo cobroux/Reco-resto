@@ -84,10 +84,13 @@ export class SwipeCardComponent {
     return url ? { url } : (this.enrichment() ?? this.cuisinePhoto());
   });
   /** Photo of the cuisine, used only when the restaurant and its website give none. */
-  private readonly cuisinePhoto = computed(() => cuisinePhoto(this.restaurant().cuisine));
+  private readonly cuisinePhoto = computed(() =>
+    cuisinePhoto(this.restaurant().cuisine, this.restaurant().id),
+  );
   /** Credits of the back of the card: the data providers, then the cuisine photo when it is the one shown. */
   protected readonly backCredits = computed(() => {
-    const credit = this.shownPhoto() === this.cuisinePhoto() ? this.cuisinePhoto()?.credit : undefined;
+    const credit =
+      this.shownPhoto() === this.cuisinePhoto() ? this.cuisinePhoto()?.credit : undefined;
     return [...(this.restaurant().attributions ?? []), ...(credit ? [credit] : [])];
   });
   protected readonly photo = computed(() => {

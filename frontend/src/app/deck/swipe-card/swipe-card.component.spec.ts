@@ -238,8 +238,20 @@ describe('SwipeCardComponent', () => {
     it('replaces the tablecloth with the photo of the cuisine', async () => {
       await create({ ...BARE, cuisine: 'pizza' });
 
-      expect(root.querySelector('img.photo')?.getAttribute('src')).toBe('/cuisines/pizza.jpg');
+      expect(root.querySelector('img.photo')?.getAttribute('src')).toMatch(
+        /^\/cuisines\/pizza(-\d+)?\.jpg$/,
+      );
       expect(root.querySelector('[data-testid="tablecloth"]')).toBeNull();
+    });
+
+    it('does not show the same photo to every restaurant of a cuisine', async () => {
+      const sources = new Set<string | null | undefined>();
+      for (let i = 0; i < 12; i++) {
+        await create({ ...BARE, id: `node/${i}`, cuisine: 'pizza' });
+        sources.add(root.querySelector('img.photo')?.getAttribute('src'));
+      }
+
+      expect(sources.size).toBeGreaterThan(1);
     });
 
     it('keeps the tablecloth for a cuisine without photo', async () => {
@@ -255,12 +267,16 @@ describe('SwipeCardComponent', () => {
       await create({ ...BARE, cuisine: 'pizza' });
       fixture.componentRef.setInput('enrichment', { url: 'https://cdn.example/salle.jpg' });
       await fixture.whenStable();
-      expect(root.querySelector('img.photo')?.getAttribute('src')).toBe('https://cdn.example/salle.jpg');
+      expect(root.querySelector('img.photo')?.getAttribute('src')).toBe(
+        'https://cdn.example/salle.jpg',
+      );
     });
 
     it('credits the photo on the back of the card only', async () => {
       await create({ ...BARE, cuisine: 'pizza', attributions: [OSM] });
-      expect(root.querySelector('[data-testid="attribution"]')?.textContent).not.toContain('Wikimedia');
+      expect(root.querySelector('[data-testid="attribution"]')?.textContent).not.toContain(
+        'Wikimedia',
+      );
 
       (root.querySelector('.flip-btn') as HTMLButtonElement).click();
       await fixture.whenStable();
@@ -672,7 +688,15 @@ describe('SwipeCardComponent', () => {
 
       it('prefers the data-source hours and shows no website mention then', async () => {
         await create(WITH_DETAILS);
-        fixture.componentRef.setInput('siteHours', [[], [], [], [], [], [{ open: '01:00', close: '02:00' }], []]);
+        fixture.componentRef.setInput('siteHours', [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [{ open: '01:00', close: '02:00' }],
+          [],
+        ]);
         await flip();
 
         expect(root.querySelector('[data-testid="hours"]')?.textContent).not.toContain('01:00');
