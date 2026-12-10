@@ -53,6 +53,7 @@
               [restaurant]="restaurant"
               [targetDateTime]="targetDateTime()"
               [enrichment]="enrichment.photo(restaurant.website)"
+              [siteHours]="enrichment.weeklyHours(restaurant.website)"
               [disabled]="store.pending()"
               (swiped)="onSwiped($event)"
               (left)="onLeft($event)"

@@ -62,3 +62,16 @@ components:
           description: >-
             Declared sharing image (FR-003) or largest page image (FR-004). Present
             exactly when photoUrl is present (spec "Card enrichment" entity).
+        openingHours:
+          type: object
+          description: >-
+            Weekly hours declared by the website in its schema.org JSON-LD (openingHours strings or
+            openingHoursSpecification). Same shape as Restaurant.openingHours: upper-case English day name to
+            periods. Absent when the page declares none or something doubtful. May come without a photo.
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                opens: { type: string, example: '12:00' }
+                closes: { type: string, example: '14:30' }

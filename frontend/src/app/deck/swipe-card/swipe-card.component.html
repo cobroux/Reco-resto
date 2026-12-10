@@ -51,6 +51,9 @@
               <span>{{ row.ranges }}</span>
             </div>
           }
+          @if (hoursFromWebsite()) {
+            <p class="hours-source" data-testid="hours-source">{{ texts.hoursFromWebsite }}</p>
+          }
         </section>
       }
 
@@ -91,7 +94,7 @@
         </section>
       }
 
-      <app-data-attributions class="back-attribution" [providers]="restaurant().attributions" />
+      <app-data-attributions class="back-attribution" [providers]="backCredits()" />
     </div>
   } @else {
     <div class="hero">

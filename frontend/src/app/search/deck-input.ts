@@ -50,9 +50,10 @@ function targetDateTime(moment: string | undefined, now: Date): string {
   return `${year}-${month}-${day}T${hour}:${minute}:00${parisOffset(asInstant)}`;
 }
 
-function weeklyHours(restaurant: Restaurant): OpeningRange[][] {
+/** Deck weekly hours (index 0 = Sunday) of backend opening hours keyed by upper-case English day name. */
+export function toWeeklyHours(openingHours: Restaurant['openingHours']): OpeningRange[][] {
   return DAYS.map((day) =>
-    (restaurant.openingHours?.[day] ?? []).map((period) => ({
+    (openingHours?.[day] ?? []).map((period) => ({
       open: period.opens,
       close: period.closes,
     })),
@@ -70,7 +71,7 @@ function toDeckRestaurant(restaurant: Restaurant & { address: string; distanceMe
     cuisine: restaurant.cuisine ?? '',
     keywords: [...(restaurant.keywords ?? []), ...(restaurant.diets ?? [])],
     priceLevel: restaurant.priceLevel,
-    weeklyHours: weeklyHours(restaurant),
+    weeklyHours: toWeeklyHours(restaurant.openingHours),
     photoUrl: restaurant.photoUrl,
     dish: restaurant.signatureDish ? { name: restaurant.signatureDish } : undefined,
     website: restaurant.website,

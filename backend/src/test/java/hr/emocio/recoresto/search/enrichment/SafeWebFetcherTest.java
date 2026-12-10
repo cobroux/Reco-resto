@@ -72,6 +72,23 @@ class SafeWebFetcherTest {
         throw new AssertionError("the fetch was expected to fail");
     }
 
+    @Test
+    void robotsTxtIsReadAsTextAndAMissingOneMeansNoRules() throws Exception {
+        site.on("/robots.txt", exchange -> FakeWebsite.send(exchange, 200, "text/plain",
+                "User-agent: *\nDisallow: /x\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+
+        assertThat(fetcher.robotsTxt(site.url("/robots.txt"), fiveSeconds())).contains("Disallow: /x");
+        assertThat(fetcher.robotsTxt(site.url("/absent/robots.txt"), fiveSeconds())).isNull();
+    }
+
+    @Test
+    void aServerErrorOnRobotsTxtLeavesTheSiteAlone() {
+        site.on("/robots.txt", exchange -> FakeWebsite.send(exchange, 500, "text/plain", new byte[] {1}));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> fetcher.robotsTxt(site.url("/robots.txt"), fiveSeconds()))
+                .isInstanceOf(FetchException.class);
+    }
+
     // --- address check (research R5) -------------------------------------------------------------------------------
 
     @ParameterizedTest

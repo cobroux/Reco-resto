@@ -16,7 +16,8 @@ import {
 } from '@angular/core';
 import { EnrichedPhoto } from '../../enrichment/card-enrichment';
 import { DataAttributionsComponent } from '../../restaurant/data-attributions/data-attributions.component';
-import { Restaurant } from '../../restaurant/restaurant';
+import { cuisinePhoto } from '../../restaurant/cuisine-photo';
+import { OpeningRange, Restaurant } from '../../restaurant/restaurant';
 import { DECK_TEXTS } from '../deck.texts';
 import { formatDistance } from '../format/distance';
 import { closingTimeAt } from '../format/opening';
@@ -62,6 +63,8 @@ export class SwipeCardComponent {
   readonly disabled = input(false);
   /** Photo found from the restaurant website (spec 007), used only when the data source has none (T4). */
   readonly enrichment = input<EnrichedPhoto | undefined>(undefined);
+  /** Weekly hours declared by the restaurant website (spec 007), used only when the data source has none. */
+  readonly siteHours = input<readonly (readonly OpeningRange[])[] | undefined>(undefined);
   /** A reaction was chosen (swipe or `leave()`); the card starts flying off. */
   readonly swiped = output<Direction>();
   /** The card has flown off: the reaction can be applied (D18). */
@@ -78,21 +81,37 @@ export class SwipeCardComponent {
   /** Effective photo (spec 007 data-model): the data-source photo always wins over the website one. */
   private readonly shownPhoto = computed<EnrichedPhoto | undefined>(() => {
     const url = this.restaurant().photoUrl;
-    return url ? { url } : this.enrichment();
+    return url ? { url } : (this.enrichment() ?? this.cuisinePhoto());
+  });
+  /** Photo of the cuisine, used only when the restaurant and its website give none. */
+  private readonly cuisinePhoto = computed(() =>
+    cuisinePhoto(this.restaurant().cuisine, this.restaurant().id),
+  );
+  /** Credits of the back of the card: the data providers, then the cuisine photo when it is the one shown. */
+  protected readonly backCredits = computed(() => {
+    const credit =
+      this.shownPhoto() === this.cuisinePhoto() ? this.cuisinePhoto()?.credit : undefined;
+    return [...(this.restaurant().attributions ?? []), ...(credit ? [credit] : [])];
   });
   protected readonly photo = computed(() => {
     const url = this.shownPhoto()?.url;
     return url && url !== this.failedPhoto() ? url : undefined;
   });
   protected readonly distance = computed(() => formatDistance(this.restaurant().distanceMeters));
+  protected readonly hoursFromWebsite = computed(
+    () => !this.restaurant().weeklyHours.some((day) => day.length) && !!this.siteHours(),
+  );
+  private readonly weeklyHours = computed(() =>
+    this.hoursFromWebsite() ? this.siteHours()! : this.restaurant().weeklyHours,
+  );
   protected readonly closingTime = computed(() =>
-    closingTimeAt(this.restaurant().weeklyHours, this.targetDateTime()),
+    closingTimeAt(this.weeklyHours(), this.targetDateTime()),
   );
 
   protected readonly flipped = signal(false);
   protected readonly previewOpen = signal(false);
   protected readonly hoursRows = computed(() =>
-    weeklyHoursRows(this.restaurant().weeklyHours, this.targetDateTime()),
+    weeklyHoursRows(this.weeklyHours(), this.targetDateTime()),
   );
 
   private start: { x: number; y: number } | null = null;

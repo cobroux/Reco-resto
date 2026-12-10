@@ -234,6 +234,59 @@ describe('SwipeCardComponent', () => {
     });
   });
 
+  describe('cuisine photo, when nothing better exists', () => {
+    it('replaces the tablecloth with the photo of the cuisine', async () => {
+      await create({ ...BARE, cuisine: 'pizza' });
+
+      expect(root.querySelector('img.photo')?.getAttribute('src')).toMatch(
+        /^\/cuisines\/pizza(-\d+)?\.jpg$/,
+      );
+      expect(root.querySelector('[data-testid="tablecloth"]')).toBeNull();
+    });
+
+    it('does not show the same photo to every restaurant of a cuisine', async () => {
+      const sources = new Set<string | null | undefined>();
+      for (let i = 0; i < 12; i++) {
+        await create({ ...BARE, id: `node/${i}`, cuisine: 'pizza' });
+        sources.add(root.querySelector('img.photo')?.getAttribute('src'));
+      }
+
+      expect(sources.size).toBeGreaterThan(1);
+    });
+
+    it('keeps the tablecloth for a cuisine without photo', async () => {
+      await create(BARE);
+
+      expect(root.querySelector('[data-testid="tablecloth"]')).not.toBeNull();
+    });
+
+    it('is replaced by the restaurant photo and by the website photo', async () => {
+      await create({ ...FULL, cuisine: 'pizza' });
+      expect(root.querySelector('img.photo')?.getAttribute('src')).toBe('stub/restaurant.svg');
+
+      await create({ ...BARE, cuisine: 'pizza' });
+      fixture.componentRef.setInput('enrichment', { url: 'https://cdn.example/salle.jpg' });
+      await fixture.whenStable();
+      expect(root.querySelector('img.photo')?.getAttribute('src')).toBe(
+        'https://cdn.example/salle.jpg',
+      );
+    });
+
+    it('credits the photo on the back of the card only', async () => {
+      await create({ ...BARE, cuisine: 'pizza', attributions: [OSM] });
+      expect(root.querySelector('[data-testid="attribution"]')?.textContent).not.toContain(
+        'Wikimedia',
+      );
+
+      (root.querySelector('.flip-btn') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      const back = root.querySelector('.back-attribution');
+      expect(back?.textContent).toContain('OpenStreetMap');
+      expect(back?.textContent).toContain('Wikimedia Commons');
+    });
+  });
+
   describe('website photo (spec 007, T5, T8, T9, T10, T21, PO-12)', () => {
     const ENRICHED = { url: 'https://cdn.example/salle.jpg' };
 
@@ -618,6 +671,36 @@ describe('SwipeCardComponent', () => {
         await create({ ...WITH_DETAILS, menu: [] });
         await flip();
         expect(root.querySelector('[data-testid="menu"]')).toBeNull();
+      });
+
+      it('uses the website hours when the data source has none, and says so', async () => {
+        await create({ ...WITH_DETAILS, weeklyHours: [[], [], [], [], [], [], []] });
+        const friday = [[], [], [], [], [], [{ open: '12:00', close: '14:00' }], []];
+        fixture.componentRef.setInput('siteHours', friday);
+        await flip();
+
+        expect(root.querySelectorAll('[data-testid="hours"] .hours-row')).toHaveLength(7);
+        expect(root.querySelector('[data-testid="hours"]')?.textContent).toContain('12:00 – 14:00');
+        expect(root.querySelector('[data-testid="hours-source"]')?.textContent).toContain(
+          DECK_TEXTS.hoursFromWebsite,
+        );
+      });
+
+      it('prefers the data-source hours and shows no website mention then', async () => {
+        await create(WITH_DETAILS);
+        fixture.componentRef.setInput('siteHours', [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [{ open: '01:00', close: '02:00' }],
+          [],
+        ]);
+        await flip();
+
+        expect(root.querySelector('[data-testid="hours"]')?.textContent).not.toContain('01:00');
+        expect(root.querySelector('[data-testid="hours-source"]')).toBeNull();
       });
 
       it('shows no "Horaires" section without opening hours', async () => {

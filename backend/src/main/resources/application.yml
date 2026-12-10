@@ -143,6 +143,11 @@ llm:
 osm:
   data-file: ${OSM_DATA_FILE:}
 
+# Hours that the language model read on restaurant websites, kept so a site is not read again (90 days if found, 30 if
+# none). One JSON line per reading. Empty: kept in memory only, lost at restart.
+hours-cache:
+  file: ${HOURS_CACHE_FILE:}
+
 # Card website enrichment, spec 007. Each value can be overridden by the CARD_ENRICHMENT_* variable of the same name;
 # decisions: specs/007-card-website-enrichment/plan.md "Product owner decisions (2026-11-26)".
 card-enrichment:

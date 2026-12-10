@@ -409,6 +409,12 @@
   color: var(--color-muted);
 }
 
+.hours-source {
+  margin: 4px 8px 0;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
 .hours-row.targeted {
   background: var(--color-panel);
   color: #3f3196;
