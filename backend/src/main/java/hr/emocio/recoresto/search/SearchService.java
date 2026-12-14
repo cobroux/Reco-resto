@@ -291,7 +291,8 @@ public class SearchService {
         log.debug("Agent final answer: {}", content);
         JsonNode answer = JsonAnswers.firstObject(mapper, content).orElse(null);
         if (answer == null || !answer.path("picks").isArray()) {
-            log.warn("Agent final answer unreadable ({} characters): backend order used", content.length());
+            log.warn("Agent final answer unreadable ({} characters): backend order used. Start of the answer: {}", content.length(),
+                    content.substring(0, Math.min(content.length(), 1500)));
             return List.of();
         }
         Set<Integer> seen = new LinkedHashSet<>();

@@ -135,6 +135,16 @@ describe('SwipeCardComponent', () => {
       expect(root.querySelector('[data-testid="reason"]')).toBeNull();
     });
 
+    it('shows no address line when the address is only coordinates, but keeps the route button', async () => {
+      await create({ ...BARE, address: '48.11283, -1.68132' });
+
+      expect(root.querySelector('[data-testid="address"]')).toBeNull();
+      (root.querySelector('.flip-btn') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      expect(text()).not.toContain('48.11283');
+      expect(root.querySelector('.route-btn')).not.toBeNull();
+    });
+
     it('shows no address line when the address is not known', async () => {
       await create(BARE);
 
@@ -198,7 +208,7 @@ describe('SwipeCardComponent', () => {
       await create({ ...BARE, weeklyHours: [[], [], [], [], [], [], []] });
 
       expect(text()).not.toContain(DECK_TEXTS.openUntil(''));
-      expect(root.querySelector('.tile.open')).toBeNull();
+      expect(root.querySelector('.tile.open')?.textContent?.trim()).toBe(DECK_TEXTS.hoursUnknown);
     });
 
     it('shows no price chip without price level (T24)', async () => {

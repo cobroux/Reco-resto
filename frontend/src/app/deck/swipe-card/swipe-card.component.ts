@@ -17,7 +17,7 @@ import {
 import { EnrichedPhoto } from '../../enrichment/card-enrichment';
 import { DataAttributionsComponent } from '../../restaurant/data-attributions/data-attributions.component';
 import { cuisinePhoto } from '../../restaurant/cuisine-photo';
-import { OpeningRange, Restaurant } from '../../restaurant/restaurant';
+import { OpeningRange, Restaurant, readableAddress } from '../../restaurant/restaurant';
 import { DECK_TEXTS } from '../deck.texts';
 import { formatDistance } from '../format/distance';
 import { closingTimeAt } from '../format/opening';
@@ -76,6 +76,7 @@ export class SwipeCardComponent {
   private leaveTimer?: ReturnType<typeof setTimeout>;
 
   protected readonly texts = DECK_TEXTS;
+  protected readonly addressText = computed(() => readableAddress(this.restaurant().address));
   /** Photo address that failed to load; the card then shows the tablecloth (spec 008, FR-010). */
   private readonly failedPhoto = signal<string | null>(null);
   /** Effective photo (spec 007 data-model): the data-source photo always wins over the website one. */
@@ -85,7 +86,7 @@ export class SwipeCardComponent {
   });
   /** Photo of the cuisine, used only when the restaurant and its website give none. */
   private readonly cuisinePhoto = computed(() =>
-    cuisinePhoto(this.restaurant().cuisine, this.restaurant().id),
+    cuisinePhoto(this.restaurant().cuisineKey ?? this.restaurant().cuisine, this.restaurant().id),
   );
   /** Credits of the back of the card: the data providers, then the cuisine photo when it is the one shown. */
   protected readonly backCredits = computed(() => {

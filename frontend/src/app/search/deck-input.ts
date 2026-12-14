@@ -1,4 +1,5 @@
 import { DeckInput } from '../deck/deck.types';
+import { cuisineLabel } from '../restaurant/cuisine-label';
 import { OpeningRange, Restaurant as DeckRestaurant } from '../restaurant/restaurant';
 import { Position, Restaurant, SearchResult } from './search-result';
 
@@ -68,7 +69,8 @@ function toDeckRestaurant(restaurant: Restaurant & { address: string; distanceMe
     address: restaurant.address,
     location: restaurant.location,
     distanceMeters: restaurant.distanceMeters,
-    cuisine: restaurant.cuisine ?? '',
+    cuisine: cuisineLabel(restaurant.cuisine),
+    cuisineKey: restaurant.cuisine,
     keywords: [...(restaurant.keywords ?? []), ...(restaurant.diets ?? [])],
     priceLevel: restaurant.priceLevel,
     weeklyHours: toWeeklyHours(restaurant.openingHours),

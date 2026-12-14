@@ -23,6 +23,7 @@ export const DECK_TEXTS = {
   hours: 'Horaires',
   hoursFromWebsite: 'Horaires indiqués par le site du restaurant',
   closed: 'Fermé',
+  hoursUnknown: 'Horaires non renseignés',
   addressTitle: 'Adresse',
   phone: 'Téléphone',
   detail: 'Détail',

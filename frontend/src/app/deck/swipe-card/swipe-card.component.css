@@ -277,6 +277,12 @@
   color: var(--color-text);
 }
 
+.open.unknown {
+  background: #efedf6;
+  color: #6b6880;
+  font-weight: 600;
+}
+
 .open .tile-label {
   color: #2f7a3a;
 }
