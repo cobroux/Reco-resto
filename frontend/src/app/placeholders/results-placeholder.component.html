@@ -75,7 +75,7 @@
         <div class="other">
           <div class="other-main">
             <span class="other-name">{{ item.restaurant.name }}</span>
-            <span class="other-meta">{{ item.restaurant.cuisine }} · {{ item.distance }}</span>
+            <span class="other-meta">{{ item.restaurant.cuisine ? item.restaurant.cuisine + " · " : "" }}{{ item.distance }}</span>
           </div>
           <div class="other-actions">
             <button

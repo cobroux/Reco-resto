@@ -52,6 +52,38 @@ class OsmRestaurantMapperTest {
     }
 
     @Test
+    void thePhotoAndHoursFoundOnTheWebsiteAreUsedWhenPresent() {
+        Restaurant restaurant = named("""
+                "reco:photo":"https://cdn.example/a.jpg",
+                "reco:opening_hours":{"MONDAY":[{"opens":"12:00","closes":"14:00"}]}
+                """);
+
+        assertThat(restaurant.photoUrl()).isEqualTo("https://cdn.example/a.jpg");
+        assertThat(restaurant.openingHours().get("MONDAY")).containsExactly(new OpeningPeriod("12:00", "14:00"));
+    }
+
+    @Test
+    void theOsmHoursWinOverTheWebsiteHours() {
+        Restaurant restaurant = named("""
+                "opening_hours":"Mo 19:00-22:00",
+                "reco:opening_hours":{"MONDAY":[{"opens":"12:00","closes":"14:00"}]}
+                """);
+
+        assertThat(restaurant.openingHours().get("MONDAY")).containsExactly(new OpeningPeriod("19:00", "22:00"));
+    }
+
+    @Test
+    void aWebsitePhotoThatIsNotAnHttpAddressAndBrokenWebsiteHoursAreIgnored() {
+        Restaurant restaurant = named("""
+                "reco:photo":"javascript:alert(1)",
+                "reco:opening_hours":{"FUNDAY":[{"opens":"12:00","closes":"14:00"}],"MONDAY":"always"}
+                """);
+
+        assertThat(restaurant.photoUrl()).isNull();
+        assertThat(restaurant.openingHours()).isNull();
+    }
+
+    @Test
     void whatIsNotTaggedStaysAbsent() {
         Restaurant restaurant = named("\"image\":\"https://img/1.jpg\"");
 

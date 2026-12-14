@@ -22,7 +22,9 @@
   <div class="card-body">
     <span class="card-name">{{ item().restaurant.name }}</span>
     <div class="chips">
-      <span class="chip cuisine">{{ item().restaurant.cuisine }}</span>
+      @if (item().restaurant.cuisine) {
+        <span class="chip cuisine">{{ item().restaurant.cuisine }}</span>
+      }
       @if (item().tag; as tag) {
         <span class="chip tag">{{ tag }}</span>
       }

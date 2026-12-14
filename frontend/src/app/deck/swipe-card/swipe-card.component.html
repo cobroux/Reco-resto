@@ -17,7 +17,10 @@
         <div class="back-title">
           <h2 class="back-name">{{ restaurant().name }}</h2>
           <p class="back-meta">
-            {{ restaurant().cuisine }} · {{ distance() }}
+            @if (restaurant().cuisine) {
+              {{ restaurant().cuisine }} ·
+            }
+            {{ distance() }}
             @if (restaurant().priceLevel; as price) {
               · {{ price }}
             }
@@ -51,13 +54,18 @@
               <span>{{ row.ranges }}</span>
             </div>
           }
+          @if (hoursFromWebsite()) {
+            <p class="hours-source" data-testid="hours-source">{{ texts.hoursFromWebsite }}</p>
+          }
         </section>
       }
 
       @if (restaurant().address; as address) {
         <section class="section" data-testid="back-address">
           <h3 class="section-title">{{ texts.addressTitle }}</h3>
-          <p class="back-address">{{ address }}</p>
+          @if (addressText(); as readable) {
+            <p class="back-address">{{ readable }}</p>
+          }
           <button
             type="button"
             class="route-btn"
@@ -91,7 +99,7 @@
         </section>
       }
 
-      <app-data-attributions class="back-attribution" [providers]="restaurant().attributions" />
+      <app-data-attributions class="back-attribution" [providers]="backCredits()" />
     </div>
   } @else {
     <div class="hero">
@@ -150,14 +158,16 @@
 
     <div #body class="body" [class.scrollable]="bodyScrolls()">
       <h2 class="name">{{ restaurant().name }}</h2>
-      @if (restaurant().address; as address) {
+      @if (addressText(); as address) {
         <p class="address" data-testid="address">{{ address }}</p>
       }
       @if (restaurant().reason; as reason) {
         <p class="reason" data-testid="reason">✨ {{ reason }}</p>
       }
       <ul class="chips">
-        <li class="chip cuisine">{{ restaurant().cuisine }}</li>
+        @if (restaurant().cuisine) {
+          <li class="chip cuisine">{{ restaurant().cuisine }}</li>
+        }
         @for (keyword of restaurant().keywords; track keyword) {
           <li class="chip keyword">{{ keyword }}</li>
         }
@@ -166,13 +176,15 @@
         }
       </ul>
       <div class="tiles">
-        @if (closingTime(); as time) {
-          <p class="tile open">
+        <p class="tile open" [class.unknown]="!closingTime()">
+          @if (closingTime(); as time) {
             <span class="tile-label">{{ texts.open }}</span>&ngsp;<span class="open-time">{{
               texts.until(time)
             }}</span>
-          </p>
-        }
+          } @else {
+            {{ texts.hoursUnknown }}
+          }
+        </p>
         @if (restaurant().dish; as dish) {
           <p class="tile taste">
             <span class="tile-label">{{ texts.toTaste }}</span>

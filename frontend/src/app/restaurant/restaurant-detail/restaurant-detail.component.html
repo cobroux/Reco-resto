@@ -1,11 +1,14 @@
 <div class="detail" data-testid="detail">
   <p class="meta">
-    {{ item().restaurant.cuisine }} · {{ item().distance }}
+    @if (item().restaurant.cuisine) {
+      {{ item().restaurant.cuisine }} ·
+    }
+    {{ item().distance }}
     @if (item().restaurant.priceLevel; as price) {
       · {{ price }}
     }
   </p>
-  @if (item().restaurant.address; as address) {
+  @if (address(); as address) {
     <h3>{{ texts.addressTitle }}</h3>
     <p data-testid="detail-address">{{ address }}</p>
   }

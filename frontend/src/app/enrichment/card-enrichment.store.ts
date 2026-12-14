@@ -1,7 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { finalize, timeout } from 'rxjs';
-import { Restaurant } from '../restaurant/restaurant';
+import { OpeningRange, Restaurant } from '../restaurant/restaurant';
+import { toWeeklyHours } from '../search/deck-input';
 import { CardEnrichment, EnrichedPhoto } from './card-enrichment';
 
 export const CARD_ENRICHMENT_URL = '/api/card-enrichment';
@@ -13,7 +14,11 @@ export const ENRICHMENT_TIMEOUT_MS = 7000;
 /** Card enrichment state of one website (specs/007-card-website-enrichment/data-model.md). */
 type EnrichmentState =
   | { readonly status: 'queued' | 'pending' | 'none' }
-  | { readonly status: 'photo'; readonly photo: EnrichedPhoto };
+  | {
+      readonly status: 'done';
+      readonly photo?: EnrichedPhoto;
+      readonly weeklyHours?: readonly (readonly OpeningRange[])[];
+    };
 
 /** Loads an image in the browser without referrer (plan PO-12 (a)); true once it is displayable. */
 function preload(url: string): Promise<boolean> {
@@ -69,7 +74,13 @@ export class CardEnrichmentStore {
   /** Photo of a website once loaded by the browser; undefined otherwise (the card keeps the tablecloth). */
   photo(website: string | undefined): EnrichedPhoto | undefined {
     const state = website ? this.states().get(website) : undefined;
-    return state?.status === 'photo' ? state.photo : undefined;
+    return state?.status === 'done' ? state.photo : undefined;
+  }
+
+  /** Weekly hours declared by the website (index 0 = Sunday); undefined when it declares none. */
+  weeklyHours(website: string | undefined): readonly (readonly OpeningRange[])[] | undefined {
+    const state = website ? this.states().get(website) : undefined;
+    return state?.status === 'done' ? state.weeklyHours : undefined;
   }
 
   private sendNext(): void {
@@ -100,15 +111,20 @@ export class CardEnrichmentStore {
   }
 
   private show(website: string, answer: CardEnrichment | null): void {
+    const weeklyHours = answer?.openingHours ? toWeeklyHours(answer.openingHours) : undefined;
     const url = answer?.photoUrl;
     if (!url) {
-      this.setState(website, { status: 'none' });
+      this.setState(website, weeklyHours ? { status: 'done', weeklyHours } : { status: 'none' });
       return;
     }
     void preload(url).then((loaded) =>
       this.setState(
         website,
-        loaded ? { status: 'photo', photo: { url } } : { status: 'none' },
+        loaded
+          ? { status: 'done', photo: { url }, weeklyHours }
+          : weeklyHours
+            ? { status: 'done', weeklyHours }
+            : { status: 'none' },
       ),
     );
   }

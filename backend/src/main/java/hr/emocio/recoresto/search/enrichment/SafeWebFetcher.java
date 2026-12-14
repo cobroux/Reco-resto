@@ -251,6 +251,23 @@ public class SafeWebFetcher implements AutoCloseable {
     }
 
     /**
+     * The {@code robots.txt} at this address, with the same address rules as a page; null when the site has none (a
+     * 4xx answer means no rules).
+     *
+     * @throws FetchException when the site cannot be asked or answers with a server error (then it is left alone)
+     */
+    public String robotsTxt(URI url, Deadline deadline) throws FetchException {
+        Answer answer = follow(url, deadline, true);
+        if (answer.status() / 100 == 4) {
+            return null;
+        }
+        if (answer.status() / 100 != 2) {
+            throw new FetchException(EnrichmentOutcome.UNREACHABLE, "HTTP " + answer.status());
+        }
+        return answer.body() == null ? null : new String(answer.body(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /**
      * Whether the address answers as an image: HTTP 200 with a {@code Content-Type} starting with {@code image/}, after
      * redirects, with the same address rules (research R4). The body is not read.
      */
@@ -326,7 +343,7 @@ public class SafeWebFetcher implements AutoCloseable {
             response = httpClient.executeOpen(null, request, null);
             int status = response.getCode();
             MediaType type = contentType(response.getFirstHeader(HttpHeaders.CONTENT_TYPE));
-            byte[] body = page && status / 100 == 2 && isHtml(type) ? read(response.getEntity()) : null;
+            byte[] body = page && status / 100 == 2 && (isHtml(type) || isPlainText(type)) ? read(response.getEntity()) : null;
             Header location = response.getFirstHeader(HttpHeaders.LOCATION);
             return new Answer(url, status, location == null ? null : location.getValue(), type, body);
         } catch (IOException e) {
@@ -381,6 +398,10 @@ public class SafeWebFetcher implements AutoCloseable {
         } catch (IllegalArgumentException unreadable) {
             return null;
         }
+    }
+
+    private static boolean isPlainText(MediaType type) {
+        return type != null && type.getType().equals("text") && type.getSubtype().equals("plain");
     }
 
     private static boolean isHtml(MediaType type) {

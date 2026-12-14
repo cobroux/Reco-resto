@@ -1,10 +1,13 @@
 package hr.emocio.recoresto.search.enrichment;
 
 import hr.emocio.recoresto.search.config.CardEnrichmentProperties;
+import hr.emocio.recoresto.search.restaurant.OpeningPeriod;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
@@ -13,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +29,9 @@ import org.springframework.stereotype.Service;
  * gets {@code card-enrichment.budget-seconds} from the call (FR-011, PO-4 a), queue wait included; at the deadline the
  * task is cancelled with an interrupt, which aborts its HTTP request, and the answer is "no photo" ({@code TIMEOUT}).
  * Every website request also gets the remaining budget as timeout (research R6).
+ * <p>
+ * The hours come from the page JSON-LD; when it has none, {@link HoursFromText} reads them in the page text (a
+ * language model, kept out of this package, with the hours already read kept in a file).
  * <p>
  * One INFO line per enrichment: outcome, duration and website host only, never page content
  * (research R12).
@@ -50,15 +57,24 @@ public class CardEnrichmentService {
     private final LargestImageRule rule;
     private final CardEnrichmentProperties properties;
     private final ExecutorService executor;
+    /** Null when the hours are not read in the page text (offline data enrichment, tests). */
+    private final HoursFromText hoursFromText;
 
     public CardEnrichmentService(SafeWebFetcher fetcher, WebsitePageReader reader, LargestImageRule rule,
-            CardEnrichmentProperties properties,
-            @Qualifier("cardEnrichmentExecutor") ExecutorService executor) {
+            CardEnrichmentProperties properties, ExecutorService executor) {
+        this(fetcher, reader, rule, properties, executor, Optional.empty());
+    }
+
+    @Autowired
+    public CardEnrichmentService(SafeWebFetcher fetcher, WebsitePageReader reader, LargestImageRule rule,
+            CardEnrichmentProperties properties, @Qualifier("cardEnrichmentExecutor") ExecutorService executor,
+            Optional<HoursFromText> hoursFromText) {
         this.fetcher = fetcher;
         this.reader = reader;
         this.rule = rule;
         this.properties = properties;
         this.executor = executor;
+        this.hoursFromText = hoursFromText.orElse(null);
     }
 
     /** The photo of the card, or none. */
@@ -104,6 +120,18 @@ public class CardEnrichmentService {
             return Result.none(e.outcome());
         }
         WebsitePage page = reader.read(fetched);
+        if (page.hijacked()) {
+            return Result.none(EnrichmentOutcome.NO_IMAGE);
+        }
+        Result photo = photoOf(page, deadline);
+        Map<String, List<OpeningPeriod>> hours = page.openingHours();
+        if (hours.isEmpty() && hoursFromText != null) {
+            hours = hoursFromText.read(website.uri().toString(), page.hoursText(), deadline);
+        }
+        return new Result(photo.outcome(), photo.enrichment().withOpeningHours(hours));
+    }
+
+    private Result photoOf(WebsitePage page, Deadline deadline) {
         URI sharingImage = uri(page.sharingImage());
         if (sharingImage != null && fetcher.isImage(sharingImage, deadline)) {
             return Result.photo(page.sharingImage(), EnrichmentOutcome.SHARING_IMAGE);

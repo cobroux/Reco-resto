@@ -21,7 +21,9 @@ export const DECK_TEXTS = {
   // Back of the card (spec 004); wording of the labels is a proposal to validate (plan D-04-2, D-04-11, D-04-12).
   flip: 'Retourner la carte',
   hours: 'Horaires',
+  hoursFromWebsite: 'Horaires indiqués par le site du restaurant',
   closed: 'Fermé',
+  hoursUnknown: 'Horaires non renseignés',
   addressTitle: 'Adresse',
   phone: 'Téléphone',
   detail: 'Détail',

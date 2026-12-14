@@ -138,6 +138,33 @@ class CardEnrichmentServiceTest {
         assertThat(site.paths()).containsExactly("/");
     }
 
+    private static final String HOURS_JSON_LD = "<script type=\"application/ld+json\">"
+            + "{\"@type\":\"Restaurant\",\"openingHours\":\"Mo-Fr 12:00-14:00\"}</script>";
+
+    /** The opening hours of the website come with the photo. */
+    @Test
+    void theWebsiteHoursComeWithThePhoto() {
+        site.html("/", page("<meta property=\"og:image\" content=\"/partage.jpg\">" + HOURS_JSON_LD, ""))
+                .image("/partage.jpg");
+
+        CardEnrichment answer = enrich("/");
+
+        assertThat(answer.photoUrl()).isEqualTo(url("/partage.jpg"));
+        assertThat(answer.openingHours()).containsOnlyKeys("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY");
+    }
+
+    /** Hours are worth returning even when the page has no usable photo. */
+    @Test
+    void theWebsiteHoursAreGivenWithoutAPhoto() {
+        site.html("/", page(HOURS_JSON_LD, "<p>Bienvenue</p>"));
+
+        CardEnrichment answer = enrich("/");
+
+        assertThat(answer.photoUrl()).isNull();
+        assertThat(answer.photoOrigin()).isNull();
+        assertThat(answer.openingHours()).containsKey("MONDAY");
+    }
+
     /** T11. */
     @Test
     void noSharingImageAndNoImageGivesNoPhoto() {

@@ -1,5 +1,10 @@
 import { DataProvider, Position } from '../search/search-result';
 
+/** The address to read: the data gives "lat, lon" when it knows no address, which is for the route only. */
+export function readableAddress(address: string | undefined): string | undefined {
+  return address && !/^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(address) ? address : undefined;
+}
+
 /** Opening range of one day, local time of the restaurant, "HH:mm". A close before open ends after midnight. */
 export interface OpeningRange {
   readonly open: string;
@@ -27,7 +32,10 @@ export interface Restaurant {
   readonly id: string;
   readonly name: string;
   readonly distanceMeters: number;
+  /** Cuisine as shown ("Italien · Pizza"), empty when unknown. */
   readonly cuisine: string;
+  /** The raw cuisine of the source ("italian;pizza"), used to pick the fallback photo. */
+  readonly cuisineKey?: string;
   readonly keywords: readonly string[];
   readonly priceLevel?: string;
   /** Seven entries indexed like `Date.getUTCDay()`: 0 = Sunday … 6 = Saturday. Empty = closed. */

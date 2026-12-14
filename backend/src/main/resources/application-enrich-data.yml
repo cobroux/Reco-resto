@@ -1,0 +1,3 @@
+# Profile of the offline data enrichment (DataEnrichmentRunner): no fixed port, nobody calls this instance.
+server:
+  port: 0

@@ -85,11 +85,18 @@ public class LlmChatClient {
         }
     }
 
+    /** A plain question to the model, without tools. */
+    public JsonNode chat(List<Object> messages) {
+        return chat(messages, null);
+    }
+
     private JsonNode send(List<Object> messages, List<Object> tools) {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("model", model);
         request.put("messages", messages);
-        request.put("tools", tools);
+        if (tools != null) {
+            request.put("tools", tools);
+        }
         if (maxTokens != null) {
             request.put("max_tokens", maxTokens);
         }
